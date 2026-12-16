@@ -37,7 +37,7 @@ Aplikasi berjalan sebagai **Single Page Application (SPA)** di dalam `HtmlServic
 
 * `scripts/build-static.js` merakit template HtmlService menjadi `public/index.html`; semua aset PWA memakai path relatif agar cocok di `/AnsaFinance/`.
 * `public/sw.js` hanya menyimpan shell HTML, manifest, JavaScript bridge, dan ikon pada origin Pages. RPC ke Apps Script berjalan di iframe lintas-origin dan tidak dicache.
-* `GasBridge.html` hanya menerima pesan dari `https://meightstudio-lab.github.io` dan membatasi nama RPC ke allowlist. Endpoint bridge memakai `ALLOWALL` khusus pada halaman bridge; setelah perubahan backend, deploy versi Apps Script terbaru sebelum mengaktifkan Pages.
+* `GasBridge.html` hanya menerima pesan dari `https://meightstudio-lab.github.io` dan membatasi nama RPC ke allowlist. Endpoint bridge memakai `ALLOWALL` khusus pada halaman bridge. URL bridge memakai `webAppDeploymentId` (bukan `scriptId`) di `.clasp.json`; setelah perubahan backend, deploy versi Apps Script terbaru.
 * `.github/workflows/deploy.yml` membangun dan menerbitkan `public/` saat ada push ke `main`. Aktifkan GitHub Pages dengan source **GitHub Actions** pada pengaturan repository.
 * Endpoint Apps Script tetap memakai akses `MYSELF`; browser harus memiliki sesi Google yang valid. Pembatasan cookie pihak ketiga dapat memengaruhi iframe pada sebagian browser.
 

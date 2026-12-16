@@ -37,9 +37,11 @@ replaceRequired(
   'Apple touch icon URL'
 );
 
-const scriptId = String(claspConfig.scriptId || '');
-if (!/^[A-Za-z0-9_-]+$/.test(scriptId)) throw new Error('Invalid Apps Script ID in .clasp.json.');
-const bridgeUrl = 'https://script.google.com/macros/s/' + scriptId + '/exec?bridge=1';
+const webAppDeploymentId = String(claspConfig.webAppDeploymentId || '');
+if (!/^[A-Za-z0-9_-]+$/.test(webAppDeploymentId)) {
+  throw new Error('Invalid Apps Script Web App deployment ID in .clasp.json.');
+}
+const bridgeUrl = 'https://script.google.com/macros/s/' + webAppDeploymentId + '/exec?bridge=1';
 const bridgeBootstrap = [
   '<iframe id="gas-api-bridge" title="ANSA Finance secure backend bridge" src="' + bridgeUrl +
     '" aria-hidden="true" tabindex="-1" style="position:absolute;width:0;height:0;border:0;visibility:hidden"></iframe>',
