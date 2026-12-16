@@ -473,7 +473,8 @@
     setCustomSelectOptions('tx-kategori', [], 'Pilih kategori');
     setCustomSelectOptions('master-rekening-type', [
       { value: 'cash', label: 'Tunai' }, { value: 'bank', label: 'Bank' },
-      { value: 'ewallet', label: 'E-Wallet' }, { value: 'other', label: 'Lainnya' }
+      { value: 'ewallet', label: 'E-Wallet' }, { value: 'investment', label: 'Investasi' },
+      { value: 'other', label: 'Lainnya' }
     ], 'Pilih tipe rekening');
     setCustomSelectOptions('master-tipe', [
       { value: 'Keluar', label: 'Keluar' }, { value: 'Masuk', label: 'Masuk' }
@@ -581,10 +582,11 @@
   }
 
   function resolveAccountType(account) {
-    var validTypes = ['cash', 'bank', 'ewallet', 'other'];
+    var validTypes = ['cash', 'bank', 'ewallet', 'investment', 'other'];
     if (account && validTypes.indexOf(account.type) !== -1) return account.type;
     var name = String(account && account.nama || '').toLowerCase();
     if (name.indexOf('tunai') !== -1 || name.indexOf('cash') !== -1) return 'cash';
+    if (/(bibit|ajaib|bareksa|pluang|saham|reksadana|emas|investasi)/.test(name)) return 'investment';
     if (/(bsi|bca|mandiri|bri|bni|jago|bank)/.test(name)) return 'bank';
     if (/(shopeepay|gopay|ovo|dana|linkaja)/.test(name)) return 'ewallet';
     return 'other';
@@ -595,6 +597,7 @@
       cash: { icon: 'banknote', label: 'Tunai' },
       bank: { icon: 'landmark', label: 'Bank' },
       ewallet: { icon: 'smartphone', label: 'E-Wallet' },
+      investment: { icon: 'trending-up', label: 'Investasi' },
       other: { icon: 'wallet', label: 'Lainnya' }
     };
     return types[resolveAccountType(account)] || types.other;
@@ -1874,8 +1877,10 @@
     if (APP.kelolaSub === 'rekening') {
       var html = '<button class="btn-primary" type="button" onclick="openMasterModal(\'rekening\')">+ Tambah Rekening</button>';
       APP.rekening.forEach(function(r) {
+        var typeMeta = getAccountTypeMeta(r);
         html += '<div class="tx-item" onclick="openMasterModal(\'rekening\', ' + safeInlineArg(r.id) + ')">' +
-          '<div class="tx-left"><span class="tx-title">' + escapeHtml(r.nama) + '</span><span class="tx-sub">Saldo Awal: ' + formatRp(r.saldoAwal) + ' • ' + escapeHtml(r.status) + '</span></div>' +
+          '<span class="kantong-badge-icon"><i data-lucide="' + typeMeta.icon + '" aria-hidden="true"></i></span>' +
+          '<div class="tx-left"><span class="tx-title">' + escapeHtml(r.nama) + '</span><span class="tx-sub">Saldo Awal: ' + formatRp(r.saldoAwal) + ' • ' + escapeHtml(r.status) + ' • ' + typeMeta.label + '</span></div>' +
           '<div class="master-item-actions"><span class="master-item-color" style="background:' + safeAccountColor(r.warna) + ';"></span>' +
           '<button class="master-delete-btn" type="button" onclick="event.stopPropagation(); openMasterDeleteConfirm(\'rekening\', ' + safeInlineArg(r.id) + ')" aria-label="' + escapeHtml('Hapus Rekening ' + r.nama) + '" title="Hapus rekening"><i data-lucide="trash-2" aria-hidden="true"></i></button></div>' +
         '</div>';

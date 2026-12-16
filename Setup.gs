@@ -92,6 +92,7 @@ function ensureRekeningTypeColumn_(sheet) {
 function resolveAccountTypeByName_(name) {
   var value = String(name || '').toLowerCase();
   if (value.indexOf('tunai') !== -1 || value.indexOf('cash') !== -1) return 'cash';
+  if (/(bibit|ajaib|bareksa|pluang|saham|reksadana|emas|investasi)/.test(value)) return 'investment';
   if (/(bsi|bca|mandiri|bri|bni|jago|bank)/.test(value)) return 'bank';
   if (/(shopeepay|gopay|ovo|dana|linkaja)/.test(value)) return 'ewallet';
   return 'other';

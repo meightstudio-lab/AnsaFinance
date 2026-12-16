@@ -16,9 +16,8 @@ function saveRekening(item, sessionToken) {
   if (!/^#[0-9a-fA-F]{6}$/.test(warna)) throw new Error('Warna rekening tidak valid.');
   if (item.status && item.status !== 'Aktif' && item.status !== 'Arsip') throw new Error('Status rekening tidak valid.');
   var status = item.status === 'Arsip' ? 'Arsip' : 'Aktif';
-  var validTypes = ['cash', 'bank', 'ewallet', 'other'];
   var type = item.type ? String(item.type) : resolveAccountTypeByName_(item.nama);
-  if (validTypes.indexOf(type) === -1) {
+  if (ACCOUNT_TYPES.indexOf(type) === -1) {
     throw new Error('Tipe rekening tidak valid.');
   }
 

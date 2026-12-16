@@ -13,6 +13,8 @@ var SHEET_NAMES = {
   REMINDER: 'Reminder'
 };
 
+var ACCOUNT_TYPES = ['cash', 'bank', 'ewallet', 'investment', 'other'];
+
 var HEADERS = {
   TRANSAKSI: [
     'ID', 'Tanggal', 'Tipe', 'Nominal', 'Biaya_Admin',
