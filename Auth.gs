@@ -31,7 +31,7 @@ function bytesToHex_(bytes) {
   }).join('');
 }
 
-function verifyPin(pin) {
+function verifyPin(pin, includeAppState) {
   if (!/^\d{4,6}$/.test(String(pin || ''))) {
     return { success: false, message: 'PIN harus berupa 4–6 digit angka.' };
   }
@@ -56,7 +56,16 @@ function verifyPin(pin) {
   resetFailedPinAttempts_();
   if (!settings.salt) migrateLegacyPin_(pin);
   var sessionToken = issueSession_();
-  return { success: true, sessionToken: sessionToken };
+  var result = { success: true, sessionToken: sessionToken };
+  if (includeAppState) {
+    try {
+      result.appState = getAppState(sessionToken, true);
+    } catch (error) {
+      CacheService.getScriptCache().remove('SESSION_' + digestHex_(sessionToken));
+      throw error;
+    }
+  }
+  return result;
 }
 
 function changePin(oldPin, newPin, sessionToken) {

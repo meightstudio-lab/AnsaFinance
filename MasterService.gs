@@ -261,6 +261,29 @@ function saveTabungan(item, sessionToken) {
   }
 }
 
+function deleteTabungan(id, sessionToken) {
+  requireAuth_(sessionToken);
+  var itemId = String(id || '').trim();
+  if (!itemId || itemId.length > 100) throw new Error('ID tabungan tidak valid.');
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    initSpreadsheet_();
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAMES.TABUNGAN);
+    var rows = sheet.getDataRange().getValues();
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]) === itemId) {
+        sheet.deleteRow(i + 1);
+        return { success: true, id: itemId };
+      }
+    }
+    throw new Error('Tabungan tidak ditemukan.');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function saveReminder(item, sessionToken) {
   requireAuth_(sessionToken);
   if (!item || !item.judul || !String(item.judul).trim() || String(item.judul).length > 120) {

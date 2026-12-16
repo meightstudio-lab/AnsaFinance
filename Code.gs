@@ -24,12 +24,31 @@ function doPost(e) {
 
     var request = JSON.parse(contents);
     var result = dispatchApiRequest_(request);
+    if (isAppStateMutationAction_(request.action) && (!result || result.success !== false)) {
+      invalidateAppStateCache_();
+    }
     return apiJsonOutput_({ ok: true, result: result });
   } catch (error) {
     return apiJsonOutput_({
       ok: false,
       error: { message: error && error.message ? String(error.message) : 'Permintaan gagal.' }
     });
+  }
+}
+
+function isAppStateMutationAction_(action) {
+  return [
+    'saveThemePreference', 'saveTransaction', 'updateTransaction', 'deleteTransaction',
+    'deleteMasterItem', 'saveRekening', 'saveKantong', 'saveKategori', 'changePin',
+    'saveTabungan', 'deleteTabungan', 'saveReminder', 'deleteReminder'
+  ].indexOf(action) !== -1;
+}
+
+function invalidateAppStateCache_() {
+  try {
+    CacheService.getScriptCache().remove('ANSA_APP_STATE_DASHBOARD_V1');
+  } catch (error) {
+    console.warn('Dashboard cache tidak dapat dibatalkan:', error);
   }
 }
 
@@ -55,7 +74,7 @@ function dispatchApiRequest_(request) {
 
   switch (request.action) {
     case 'verifyPin':
-      return verifyPin(payload.pin);
+      return verifyPin(payload.pin, payload.includeAppState === true);
     case 'revokeSession':
       return revokeSession(token);
     case 'getAppState':
@@ -84,6 +103,8 @@ function dispatchApiRequest_(request) {
       return changePin(payload.oldPin, payload.newPin, token);
     case 'saveTabungan':
       return saveTabungan(payload.item, token);
+    case 'deleteTabungan':
+      return deleteTabungan(payload.id, token);
     case 'saveReminder':
       return saveReminder(payload.item, token);
     case 'deleteReminder':
@@ -100,6 +121,23 @@ function include_(filename) {
 function getAppState(sessionToken, dashboardOnly) {
   requireAuth_(sessionToken);
   initSpreadsheet_();
+  var dashboardCacheKey = 'ANSA_APP_STATE_DASHBOARD_V1';
+  var dashboardCache = dashboardOnly ? CacheService.getScriptCache() : null;
+  if (dashboardCache) {
+    try {
+      var cachedState = dashboardCache.get(dashboardCacheKey);
+      if (cachedState) {
+        return JSON.parse(cachedState);
+      }
+    } catch (error) {
+      console.warn('Dashboard cache tidak dapat dibaca:', error);
+      try {
+        dashboardCache.remove(dashboardCacheKey);
+      } catch (removeError) {
+        console.warn('Dashboard cache tidak dapat dihapus:', removeError);
+      }
+    }
+  }
   var ss = SpreadsheetApp.getActiveSpreadsheet();
 
   var rekRows = ss.getSheetByName(SHEET_NAMES.REKENING).getDataRange().getValues();
@@ -287,6 +325,16 @@ function getAppState(sessionToken, dashboardOnly) {
   if (dashboardSummary) {
     delete dashboardSummary.recentTransactions;
     result.dashboardSummary = dashboardSummary;
+  }
+  if (dashboardCache) {
+    var cachedJson = JSON.stringify(result);
+    if (Utilities.newBlob(cachedJson).getBytes().length <= 95000) {
+      try {
+        dashboardCache.put(dashboardCacheKey, cachedJson, 300);
+      } catch (error) {
+        console.warn('Dashboard cache tidak dapat disimpan:', error);
+      }
+    }
   }
   return result;
 }

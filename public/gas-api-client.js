@@ -13,6 +13,7 @@
     switch (action) {
       case 'verifyPin':
         payload.pin = args[0];
+        payload.includeAppState = args[1] === true;
         break;
       case 'revokeSession':
       case 'getAllTransactions':
@@ -46,6 +47,7 @@
         break;
       case 'deleteTransaction':
       case 'deleteReminder':
+      case 'deleteTabungan':
         payload.id = args[0];
         token = args[1];
         break;

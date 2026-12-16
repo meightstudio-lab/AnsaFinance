@@ -12,6 +12,7 @@
     allTransactionsLoading: false,
     allTransactionsCallbacks: [],
     pendingTransactionMutations: {},
+    pendingDataMutations: {},
     deletedTransactionIds: {},
     localMutationVersion: 0,
     rekening: [],
@@ -44,7 +45,7 @@
     '#C68B59', '#D4AF37', '#4D5D43', '#B86B3A',
     '#0F766E', '#6F4E37', '#1E3A5F', '#D97706'
   ];
-  var APP_STATE_CACHE_KEY = 'ansa_finance_state_snapshot_v1';
+  var APP_STATE_CACHE_KEY = 'ansa_finance_state_snapshot_v2';
   var APP_STATE_CACHE_TTL = 30 * 60 * 1000;
 
   window.addEventListener('beforeinstallprompt', function(event) {
@@ -189,7 +190,7 @@
           sessionStorage.setItem('ansa_session_token', APP.sessionToken);
           APP.pinBuffer = '';
           updatePinDots();
-          unlockAndLoad();
+          unlockAndLoad(res.appState || null);
         } else {
           document.getElementById('pin-error').textContent = (res && res.message) || 'PIN salah.';
           APP.pinBuffer = '';
@@ -201,7 +202,7 @@
         btn.textContent = 'Masuk';
         document.getElementById('pin-error').textContent = err.message || 'Gagal verifikasi.';
       })
-      .verifyPin(APP.pinBuffer);
+      .verifyPin(APP.pinBuffer, true);
   }
 
   function lockApp() {
@@ -219,11 +220,27 @@
     updatePinDots();
   }
 
-  function unlockAndLoad() {
+  function unlockAndLoad(initialState) {
     document.getElementById('pin-screen').classList.add('hidden');
     document.getElementById('app-shell').classList.remove('hidden');
     updateSlidingIndicators();
-    loadAppState();
+    if (!initialState) {
+      loadAppState();
+      return;
+    }
+
+    var hasCachedState = restoreAppStateCache();
+    if (hasCachedState) {
+      hideDashboardSkeleton();
+      renderAll();
+    } else {
+      showDashboardSkeleton();
+    }
+    applyAppState(initialState, true, true);
+    hideDashboardSkeleton();
+    populateFilterDropdowns();
+    saveAppStateCache();
+    renderAll();
   }
 
   function loadAppState() {
@@ -237,9 +254,10 @@
     }
     google.script.run
       .withSuccessHandler(function(state) {
-        var noPendingWrites = !Object.keys(APP.pendingTransactionMutations).length;
-        var stateIsCurrent = requestMutationVersion === APP.localMutationVersion && noPendingWrites;
-        applyAppState(state, !APP.transactionHistoryStarted && !APP.transactionHistoryLoaded, stateIsCurrent);
+        var stateIsCurrent = requestMutationVersion === APP.localMutationVersion && !hasPendingMutations();
+        if (stateIsCurrent) {
+          applyAppState(state, !APP.transactionHistoryStarted && !APP.transactionHistoryLoaded, true);
+        }
         hideDashboardSkeleton();
         populateFilterDropdowns();
         saveAppStateCache();
@@ -257,6 +275,7 @@
 
   function applyAppState(state, replaceTransactions, applyTransactionState) {
     if (!state) throw new Error('Respons data aplikasi kosong.');
+    if (!applyTransactionState) return;
     if (replaceTransactions && applyTransactionState) {
       APP.transaksi = state.transaksi || [];
       APP.transactionHistoryLoaded = !!(state.dashboardSummary &&
@@ -265,7 +284,7 @@
       APP.transactionOffset = 0;
       APP.transactionHasMore = !APP.transactionHistoryLoaded;
     }
-    if (applyTransactionState) APP.dashboardSummary = state.dashboardSummary || APP.dashboardSummary;
+    APP.dashboardSummary = state.dashboardSummary || APP.dashboardSummary;
     APP.rekening = state.rekening || [];
     APP.kantong = state.kantong || [];
     APP.kategori = state.kategori || [];
@@ -290,9 +309,9 @@
   }
 
   function saveAppStateCache() {
-    if (Object.keys(APP.pendingTransactionMutations).length) return;
     var snapshot = {
       savedAt: Date.now(),
+      localMutationVersion: APP.localMutationVersion,
       transaksi: APP.transaksi.slice().sort(compareTransactionsNewest).slice(0, 3),
       dashboardSummary: APP.dashboardSummary,
       rekening: APP.rekening,
@@ -304,22 +323,22 @@
       theme: APP.theme
     };
     try {
-      sessionStorage.setItem(APP_STATE_CACHE_KEY, JSON.stringify(snapshot));
+      localStorage.setItem(APP_STATE_CACHE_KEY, JSON.stringify(snapshot));
     } catch (err) {
-      console.warn('Snapshot sesi tidak dapat disimpan:', err);
+      console.warn('Snapshot lokal tidak dapat disimpan:', err);
     }
   }
 
   function restoreAppStateCache() {
     var raw;
     try {
-      raw = sessionStorage.getItem(APP_STATE_CACHE_KEY);
+      raw = localStorage.getItem(APP_STATE_CACHE_KEY);
       if (!raw) return false;
       var snapshot = JSON.parse(raw);
       if (!snapshot || !snapshot.savedAt || Date.now() - snapshot.savedAt > APP_STATE_CACHE_TTL ||
           !snapshot.dashboardSummary || !Array.isArray(snapshot.rekening) ||
           !Array.isArray(snapshot.transaksi)) {
-        sessionStorage.removeItem(APP_STATE_CACHE_KEY);
+        clearAppStateCache();
         return false;
       }
       APP.transaksi = snapshot.transaksi;
@@ -338,10 +357,23 @@
       populateFilterDropdowns();
       return true;
     } catch (err) {
-      console.warn('Snapshot sesi tidak dapat dibaca:', err);
-      sessionStorage.removeItem(APP_STATE_CACHE_KEY);
+      console.warn('Snapshot lokal tidak dapat dibaca:', err);
+      clearAppStateCache();
       return false;
     }
+  }
+
+  function clearAppStateCache() {
+    try {
+      localStorage.removeItem(APP_STATE_CACHE_KEY);
+    } catch (err) {
+      console.warn('Snapshot lokal tidak dapat dihapus:', err);
+    }
+  }
+
+  function hasPendingMutations() {
+    return Object.keys(APP.pendingTransactionMutations).length > 0 ||
+      Object.keys(APP.pendingDataMutations).length > 0;
   }
 
   function compareTransactionsNewest(a, b) {
@@ -1679,7 +1711,6 @@
       saveAppStateCache();
       renderAll();
       showToast('Transaksi gagal disimpan; perubahan dibatalkan. ' + error);
-      openTxModal(optimisticTx.tipe, previousTx || optimisticTx, !previousTx);
     }
 
     google.script.run
@@ -2026,35 +2057,61 @@
   function confirmMasterDelete() {
     var pending = APP.pendingMasterDelete;
     if (!pending) return;
-    var button = document.getElementById('btn-master-delete-confirm');
-    var error = document.getElementById('master-delete-error');
-    button.disabled = true;
-    button.textContent = 'Menghapus...';
-    error.textContent = '';
-    error.classList.add('hidden');
+    var collection = pending.kind === 'rekening' ? 'rekening' : pending.kind;
+    var itemIndex = APP[collection].findIndex(function(item) { return String(item.id) === String(pending.id); });
+    if (itemIndex === -1) return;
+    var previousItem = Object.assign({}, APP[collection][itemIndex]);
+    var mutationKey = 'master-delete:' + pending.kind + ':' + pending.id;
+    if (APP.pendingDataMutations[mutationKey]) return;
+
+    var accountBalance = null;
+    if (pending.kind === 'rekening' && APP.dashboardSummary && !APP.transactionHistoryLoaded) {
+      var balances = APP.dashboardSummary.balances || (APP.dashboardSummary.balances = {});
+      accountBalance = {
+        hadValue: Object.prototype.hasOwnProperty.call(balances, String(pending.id)),
+        value: balances[String(pending.id)]
+      };
+      delete balances[String(pending.id)];
+    }
+
+    APP.pendingDataMutations[mutationKey] = true;
+    APP.localMutationVersion++;
+    APP[collection].splice(itemIndex, 1);
+    closeMasterDeleteConfirm();
+    saveAppStateCache();
+    populateFilterDropdowns();
+    renderAll();
+    showToast('Menghapus data...');
+
+    function finishPending() {
+      delete APP.pendingDataMutations[mutationKey];
+      APP.localMutationVersion++;
+      saveAppStateCache();
+      populateFilterDropdowns();
+      renderAll();
+    }
+    function rollback(error) {
+      if (!APP[collection].some(function(item) { return String(item.id) === String(previousItem.id); })) {
+        APP[collection].splice(Math.min(itemIndex, APP[collection].length), 0, previousItem);
+      }
+      if (accountBalance && APP.dashboardSummary) {
+        if (accountBalance.hadValue) APP.dashboardSummary.balances[String(pending.id)] = accountBalance.value;
+        else delete APP.dashboardSummary.balances[String(pending.id)];
+      }
+      finishPending();
+      showToast('Penghapusan gagal; data dipulihkan. ' + (error && error.message ? error.message : String(error)));
+    }
 
     google.script.run
-      .withSuccessHandler(function(res) {
-        if (!res || !res.success) {
-          button.disabled = false;
-          button.textContent = 'Hapus';
-          error.textContent = 'Penghapusan tidak berhasil. Silakan coba lagi.';
-          error.classList.remove('hidden');
+      .withSuccessHandler(function(result) {
+        if (!result || !result.success) {
+          rollback('respons server tidak lengkap.');
           return;
         }
-        var source = pending.kind === 'rekening' ? 'rekening' : pending.kind;
-        APP[source] = APP[source].filter(function(item) { return item.id !== pending.id; });
-        closeMasterDeleteConfirm();
-        populateFilterDropdowns();
-        renderAll();
+        finishPending();
         showToast('Data berhasil dihapus.');
       })
-      .withFailureHandler(function(err) {
-        button.disabled = false;
-        button.textContent = 'Hapus';
-        error.textContent = (err && err.message) || 'Data gagal dihapus. Silakan coba lagi.';
-        error.classList.remove('hidden');
-      })
+      .withFailureHandler(rollback)
       .deleteMasterItem(pending.kind, pending.id, APP.sessionToken);
   }
 
@@ -2074,36 +2131,89 @@
 
     if (kind === 'rekening') {
       var itemR = { id: id || undefined, nama: nama, saldoAwal: parseNominal(document.getElementById('master-saldo').value), warna: document.getElementById('master-warna').value, status: status, type: document.getElementById('master-rekening-type').value };
-      google.script.run
-      .withFailureHandler(handleMasterSaveFailure)
-      .withSuccessHandler(function(res) {
-        if (id) APP.rekening = APP.rekening.map(function(x) { return x.id === id ? res.item : x; });
-        else APP.rekening.push(res.item);
-        closeMasterModal(); populateFilterDropdowns(); renderAll(); showToast('Rekening disimpan.');
-      }).saveRekening(itemR, APP.sessionToken);
+      optimisticSaveMaster('rekening', 'saveRekening', itemR);
     } else if (kind === 'kantong') {
       var itemK = { id: id || undefined, nama: nama, budgetBulanan: parseNominal(document.getElementById('master-budget').value), status: status, icon: document.getElementById('master-icon').value };
-      google.script.run
-      .withFailureHandler(handleMasterSaveFailure)
-      .withSuccessHandler(function(res) {
-        if (id) APP.kantong = APP.kantong.map(function(x) { return x.id === id ? res.item : x; });
-        else APP.kantong.push(res.item);
-        closeMasterModal(); populateFilterDropdowns(); renderAll(); showToast('Kantong disimpan.');
-      }).saveKantong(itemK, APP.sessionToken);
+      optimisticSaveMaster('kantong', 'saveKantong', itemK);
     } else {
       var itemKat = { id: id || undefined, nama: nama, tipe: document.getElementById('master-tipe').value, status: status };
-      google.script.run
-      .withFailureHandler(handleMasterSaveFailure)
-      .withSuccessHandler(function(res) {
-        if (id) APP.kategori = APP.kategori.map(function(x) { return x.id === id ? res.item : x; });
-        else APP.kategori.push(res.item);
-        closeMasterModal(); populateFilterDropdowns(); renderAll(); showToast('Kategori disimpan.');
-      }).saveKategori(itemKat, APP.sessionToken);
+      optimisticSaveMaster('kategori', 'saveKategori', itemKat);
     }
   }
 
-  function handleMasterSaveFailure(err) {
-    showToast('Gagal menyimpan data: ' + (err && err.message || 'Silakan coba lagi.'));
+  function optimisticSaveMaster(collection, method, item) {
+    var previousIndex = item.id
+      ? APP[collection].findIndex(function(entry) { return String(entry.id) === String(item.id); })
+      : -1;
+    var previousItem = previousIndex === -1 ? null : Object.assign({}, APP[collection][previousIndex]);
+    var localId = String(item.id || ('local-' + collection + '-' + Date.now() + '-' + Math.floor(Math.random() * 100000)));
+    var mutationKey = 'master-save:' + collection + ':' + localId;
+    if (APP.pendingDataMutations[mutationKey]) return;
+
+    var optimisticItem = Object.assign({}, item, { id: localId, optimistic: true });
+    var accountBalance = null;
+    if (collection === 'rekening' && APP.dashboardSummary && !APP.transactionHistoryLoaded) {
+      var balances = APP.dashboardSummary.balances || (APP.dashboardSummary.balances = {});
+      var accountId = String(previousItem ? previousItem.id : localId);
+      var hadValue = Object.prototype.hasOwnProperty.call(balances, accountId);
+      var balance = hadValue ? Number(balances[accountId] || 0) : Number(previousItem && previousItem.saldoAwal || 0);
+      accountBalance = { id: accountId, hadValue: hadValue, value: balances[accountId] };
+      balances[accountId] = balance + Number(item.saldoAwal || 0) - Number(previousItem && previousItem.saldoAwal || 0);
+    }
+
+    if (previousIndex === -1) APP[collection].push(optimisticItem);
+    else APP[collection][previousIndex] = optimisticItem;
+    APP.pendingDataMutations[mutationKey] = true;
+    APP.localMutationVersion++;
+    saveAppStateCache();
+    closeMasterModal();
+    populateFilterDropdowns();
+    renderAll();
+    showToast('Menyimpan perubahan...');
+
+    function finishPending() {
+      delete APP.pendingDataMutations[mutationKey];
+      APP.localMutationVersion++;
+      saveAppStateCache();
+      populateFilterDropdowns();
+      renderAll();
+    }
+    function rollback(error) {
+      var currentIndex = APP[collection].findIndex(function(entry) { return String(entry.id) === localId; });
+      if (previousItem) {
+        if (currentIndex === -1) APP[collection].splice(Math.min(previousIndex, APP[collection].length), 0, previousItem);
+        else APP[collection][currentIndex] = previousItem;
+      } else if (currentIndex !== -1) {
+        APP[collection].splice(currentIndex, 1);
+      }
+      if (accountBalance && APP.dashboardSummary) {
+        if (accountBalance.hadValue) APP.dashboardSummary.balances[accountBalance.id] = accountBalance.value;
+        else delete APP.dashboardSummary.balances[accountBalance.id];
+      }
+      finishPending();
+      showToast('Gagal menyimpan data; perubahan dibatalkan. ' +
+        (error && error.message ? error.message : String(error)));
+    }
+
+    google.script.run
+      .withSuccessHandler(function(response) {
+        if (!response || !response.success || !response.item) {
+          rollback('respons server tidak lengkap.');
+          return;
+        }
+        var savedItem = response.item;
+        var currentIndex = APP[collection].findIndex(function(entry) { return String(entry.id) === localId; });
+        if (currentIndex === -1) APP[collection].push(savedItem);
+        else APP[collection][currentIndex] = savedItem;
+        if (accountBalance && APP.dashboardSummary && String(savedItem.id) !== accountBalance.id) {
+          var balances = APP.dashboardSummary.balances;
+          balances[String(savedItem.id)] = balances[accountBalance.id];
+          delete balances[accountBalance.id];
+        }
+        finishPending();
+        showToast('Data disimpan.');
+      })
+      .withFailureHandler(rollback)[method](item, APP.sessionToken);
   }
 
   function setLightPreset(preset) {
@@ -2175,6 +2285,7 @@
         '<div class="tabungan-actions">' +
           '<button class="btn-sm btn-sm-primary" type="button" onclick="openTopupModal(' + safeInlineArg(t.id) + ')">+ Nabung</button>' +
           '<button class="btn-sm" type="button" onclick="openTabunganModal(' + safeInlineArg(t.id) + ')">Edit</button>' +
+          '<button class="btn-sm" type="button" onclick="confirmDeleteTabungan(' + safeInlineArg(t.id) + ')" aria-label="' + escapeHtml('Hapus target ' + t.nama) + '"><i data-lucide="trash-2" aria-hidden="true"></i> Hapus</button>' +
         '</div>' +
       '</div>';
     }).join('');
@@ -2223,25 +2334,109 @@
     };
 
     var btn = document.getElementById('btn-tab-save');
-    btn.disabled = true;
-    btn.textContent = 'Menyimpan...';
+    btn.disabled = false;
+    btn.textContent = 'Simpan Tabungan';
+    optimisticSaveTabungan(item);
+  }
+
+  function optimisticSaveTabungan(item) {
+    var previousIndex = item.id
+      ? APP.tabungan.findIndex(function(entry) { return String(entry.id) === String(item.id); })
+      : -1;
+    var previous = previousIndex === -1 ? null : Object.assign({}, APP.tabungan[previousIndex]);
+    var localId = String(item.id || ('local-tabungan-' + Date.now() + '-' + Math.floor(Math.random() * 100000)));
+    var mutationKey = 'tabungan-save:' + localId;
+    if (APP.pendingDataMutations[mutationKey]) return;
+
+    var optimistic = Object.assign({}, item, { id: localId, optimistic: true });
+    if (previousIndex === -1) APP.tabungan.push(optimistic);
+    else APP.tabungan[previousIndex] = optimistic;
+    APP.pendingDataMutations[mutationKey] = true;
+    APP.localMutationVersion++;
+    saveAppStateCache();
+    closeTabunganModal();
+    renderAll();
+    showToast('Menyimpan target tabungan...');
+
+    function finishPending() {
+      delete APP.pendingDataMutations[mutationKey];
+      APP.localMutationVersion++;
+      saveAppStateCache();
+      renderAll();
+    }
+    function rollback(error) {
+      var currentIndex = APP.tabungan.findIndex(function(entry) { return String(entry.id) === localId; });
+      if (previous) {
+        if (currentIndex === -1) APP.tabungan.splice(Math.min(previousIndex, APP.tabungan.length), 0, previous);
+        else APP.tabungan[currentIndex] = previous;
+      } else if (currentIndex !== -1) {
+        APP.tabungan.splice(currentIndex, 1);
+      }
+      finishPending();
+      showToast('Gagal menyimpan target; perubahan dibatalkan. ' +
+        (error && error.message ? error.message : String(error)));
+    }
 
     google.script.run
-      .withSuccessHandler(function(res) {
-        btn.disabled = false;
-        btn.textContent = 'Simpan Tabungan';
-        if (id) APP.tabungan = APP.tabungan.map(function(x) { return x.id === id ? res.item : x; });
-        else APP.tabungan.push(res.item);
-        closeTabunganModal();
-        renderAll();
+      .withSuccessHandler(function(response) {
+        if (!response || !response.success || !response.item) {
+          rollback('respons server tidak lengkap.');
+          return;
+        }
+        var index = APP.tabungan.findIndex(function(entry) { return String(entry.id) === localId; });
+        if (index === -1) APP.tabungan.push(response.item);
+        else APP.tabungan[index] = response.item;
+        finishPending();
         showToast('Tabungan disimpan.');
       })
-      .withFailureHandler(function(err) {
-        btn.disabled = false;
-        btn.textContent = 'Simpan Tabungan';
-        showToast('Error: ' + err.message);
-      })
+      .withFailureHandler(rollback)
       .saveTabungan(item, APP.sessionToken);
+  }
+
+  function confirmDeleteTabungan(id) {
+    var index = APP.tabungan.findIndex(function(item) { return String(item.id) === String(id); });
+    if (index === -1) {
+      showToast('Target tabungan tidak ditemukan.');
+      return;
+    }
+    var item = Object.assign({}, APP.tabungan[index]);
+    if (!confirm('Hapus target tabungan "' + item.nama + '"?')) return;
+    var mutationKey = 'tabungan-delete:' + String(id);
+    if (APP.pendingDataMutations[mutationKey]) return;
+
+    APP.pendingDataMutations[mutationKey] = true;
+    APP.localMutationVersion++;
+    APP.tabungan.splice(index, 1);
+    saveAppStateCache();
+    renderAll();
+    showToast('Menghapus target tabungan...');
+
+    function finishPending() {
+      delete APP.pendingDataMutations[mutationKey];
+      APP.localMutationVersion++;
+      saveAppStateCache();
+      renderAll();
+    }
+    function rollback(error) {
+      if (!APP.tabungan.some(function(entry) { return String(entry.id) === String(id); })) {
+        APP.tabungan.splice(Math.min(index, APP.tabungan.length), 0, item);
+      }
+      finishPending();
+      showToast('Penghapusan target gagal; data dipulihkan. ' +
+        (error && error.message ? error.message : String(error)));
+    }
+
+    google.script.run
+      .withSuccessHandler(function(response) {
+        if (!response || !response.success) {
+          rollback('respons server tidak lengkap.');
+          return;
+        }
+        finishPending();
+        showToast('Target tabungan dihapus.');
+      })
+      .withFailureHandler(rollback)
+      .deleteTabungan(id, APP.sessionToken);
   }
 
   function openTopupModal(id) {
@@ -2266,7 +2461,7 @@
     e.preventDefault();
     var id = document.getElementById('topup-id').value;
     var addAmt = parseNominal(document.getElementById('topup-nominal').value);
-    if (addAmt <= 0) {
+    if (!Number.isSafeInteger(addAmt) || addAmt <= 0) {
       showToast('Masukkan nominal lebih dari 0.');
       return;
     }
@@ -2279,20 +2474,52 @@
       targetNominal: t.targetNominal,
       terkumpul: Number(t.terkumpul || 0) + addAmt,
       targetTanggal: t.targetTanggal,
-      status: t.status
+      status: t.status,
+      icon: t.icon
     };
+
+    var previous = Object.assign({}, t);
+    var mutationKey = 'tabungan-topup:' + String(id);
+    if (APP.pendingDataMutations[mutationKey]) return;
+    updated.optimistic = true;
+    APP.pendingDataMutations[mutationKey] = true;
+    APP.localMutationVersion++;
+    APP.tabungan = APP.tabungan.map(function(entry) {
+      return String(entry.id) === String(id) ? updated : entry;
+    });
+    saveAppStateCache();
+    closeTopupModal();
+    renderAll();
+    showToast('Menambahkan tabungan...');
 
     google.script.run
       .withSuccessHandler(function(res) {
-        APP.tabungan = APP.tabungan.map(function(x) { return x.id === id ? res.item : x; });
-        closeTopupModal();
+        if (!res || !res.success || !res.item) {
+          rollbackTopup('respons server tidak lengkap.');
+          return;
+        }
+        APP.tabungan = APP.tabungan.map(function(x) { return String(x.id) === String(id) ? res.item : x; });
+        delete APP.pendingDataMutations[mutationKey];
+        APP.localMutationVersion++;
+        saveAppStateCache();
         renderAll();
         showToast('Saldo tabungan bertambah!');
       })
       .withFailureHandler(function(err) {
-        showToast('Error: ' + err.message);
+        rollbackTopup(err && err.message ? err.message : String(err));
       })
       .saveTabungan(updated, APP.sessionToken);
+
+    function rollbackTopup(error) {
+      APP.tabungan = APP.tabungan.map(function(entry) {
+        return String(entry.id) === String(id) ? previous : entry;
+      });
+      delete APP.pendingDataMutations[mutationKey];
+      APP.localMutationVersion++;
+      saveAppStateCache();
+      renderAll();
+      showToast('Gagal menambah tabungan; perubahan dibatalkan. ' + error);
+    }
   }
 
   /* ================= KALENDER & REMINDER ================= */
