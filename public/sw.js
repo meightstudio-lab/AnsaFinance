@@ -1,12 +1,12 @@
 'use strict';
 
-var CACHE_NAME = 'ansa-finance-shell-v1';
+var CACHE_NAME = 'ansa-finance-shell-v2';
 var BASE_PATH = new URL('./', self.location.href).pathname;
 var STATIC_PATHS = [
   BASE_PATH,
   BASE_PATH + 'index.html',
   BASE_PATH + 'manifest.webmanifest',
-  BASE_PATH + 'gas-bridge-client.js',
+  BASE_PATH + 'gas-api-client.js',
   BASE_PATH + 'sw.js',
   BASE_PATH + 'icon-192x192.png',
   BASE_PATH + 'icon-512x512.png',

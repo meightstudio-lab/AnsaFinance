@@ -4,11 +4,6 @@
  */
 
 function doGet(e) {
-  if (e && e.parameter && e.parameter.bridge === '1') {
-    return HtmlService.createHtmlOutputFromFile('GasBridge')
-      .setTitle('ANSA Finance API Bridge')
-      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
-  }
   if (e && e.parameter && e.parameter.asset === 'manifest') {
     return ContentService.createTextOutput(JSON.stringify(getPwaManifest_()))
       .setMimeType(ContentService.MimeType.JSON);
@@ -18,6 +13,84 @@ function doGet(e) {
     .setTitle('ANSA Finance — Catatan Keuangan')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
+}
+
+function doPost(e) {
+  try {
+    var contents = e && e.postData ? String(e.postData.contents || '') : '';
+    if (!contents || contents.length > 100000) {
+      throw new Error('Permintaan kosong atau terlalu besar.');
+    }
+
+    var request = JSON.parse(contents);
+    var result = dispatchApiRequest_(request);
+    return apiJsonOutput_({ ok: true, result: result });
+  } catch (error) {
+    return apiJsonOutput_({
+      ok: false,
+      error: { message: error && error.message ? String(error.message) : 'Permintaan gagal.' }
+    });
+  }
+}
+
+function apiJsonOutput_(value) {
+  return ContentService.createTextOutput(JSON.stringify(value))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function dispatchApiRequest_(request) {
+  if (!request || typeof request !== 'object' || Array.isArray(request)) {
+    throw new Error('Format permintaan tidak valid.');
+  }
+  if (typeof request.action !== 'string' || request.action.length > 60) {
+    throw new Error('Aksi permintaan tidak valid.');
+  }
+
+  var payload = request.payload == null ? {} : request.payload;
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Payload permintaan tidak valid.');
+  }
+  var token = request.token == null ? '' : String(request.token);
+  if (token.length > 200) throw new Error('Token sesi tidak valid.');
+
+  switch (request.action) {
+    case 'verifyPin':
+      return verifyPin(payload.pin);
+    case 'revokeSession':
+      return revokeSession(token);
+    case 'getAppState':
+      return getAppState(token, payload.dashboardOnly === true);
+    case 'getTransactionsPage':
+      return getTransactionsPage(token, payload.offset, payload.limit);
+    case 'getAllTransactions':
+      return getAllTransactions(token);
+    case 'saveThemePreference':
+      return saveThemePreference(payload.theme, token);
+    case 'saveTransaction':
+      return saveTransaction(payload.transaction, token);
+    case 'updateTransaction':
+      return updateTransaction(payload.transaction, token);
+    case 'deleteTransaction':
+      return deleteTransaction(payload.id, token);
+    case 'deleteMasterItem':
+      return deleteMasterItem(payload.kind, payload.id, token);
+    case 'saveRekening':
+      return saveRekening(payload.item, token);
+    case 'saveKantong':
+      return saveKantong(payload.item, token);
+    case 'saveKategori':
+      return saveKategori(payload.item, token);
+    case 'changePin':
+      return changePin(payload.oldPin, payload.newPin, token);
+    case 'saveTabungan':
+      return saveTabungan(payload.item, token);
+    case 'saveReminder':
+      return saveReminder(payload.item, token);
+    case 'deleteReminder':
+      return deleteReminder(payload.id, token);
+    default:
+      throw new Error('Aksi API tidak dikenal.');
+  }
 }
 
 function include_(filename) {

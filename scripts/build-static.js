@@ -41,16 +41,14 @@ const webAppDeploymentId = String(claspConfig.webAppDeploymentId || '');
 if (!/^[A-Za-z0-9_-]+$/.test(webAppDeploymentId)) {
   throw new Error('Invalid Apps Script Web App deployment ID in .clasp.json.');
 }
-const bridgeUrl = 'https://script.google.com/macros/s/' + webAppDeploymentId + '/exec?bridge=1';
-const bridgeBootstrap = [
-  '<iframe id="gas-api-bridge" title="ANSA Finance secure backend bridge" src="' + bridgeUrl +
-    '" aria-hidden="true" tabindex="-1" style="position:absolute;width:0;height:0;border:0;visibility:hidden"></iframe>',
-  '<script>window.ANSA_PAGES_MODE = true;</script>',
-  '<script src="./gas-bridge-client.js"></script>'
+const apiUrl = 'https://script.google.com/macros/s/' + webAppDeploymentId + '/exec';
+const apiBootstrap = [
+  '<script>window.ANSA_PAGES_MODE = true; window.ANSA_API_URL = ' + JSON.stringify(apiUrl) + ';</script>',
+  '<script src="./gas-api-client.js"></script>'
 ].join('\n');
 replaceRequired(
   '<?!= include_(\'Scripts\'); ?>',
-  bridgeBootstrap + '\n' + read('Scripts.html'),
+  apiBootstrap + '\n' + read('Scripts.html'),
   'Scripts include'
 );
 
