@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ANSA Finance — Catatan Keuangan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <!-- App Shell -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-bar-brand">
+        <span class="brand-title">ANSA Finance</span>
+      </div>
+      <div class="top-bar-actions">
+        <button id="btn-theme-toggle" class="icon-btn" type="button" aria-label="Ganti Tema Terang atau Gelap" title="Ganti Tema">
+          <span id="theme-icon-sun" class="hidden">☀️</span>
+          <span id="theme-icon-moon">🌙</span>
+        </button>
+        <button id="btn-lock-app" class="icon-btn" type="button" aria-label="Kunci Aplikasi" title="Kunci Layar">
+          🔒
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-view active" data-enter>
+        <!-- Hero Card Total Saldo -->
+        <div class="hero-card">
+          <div class="hero-card-top">
+            <span class="hero-label">Total Saldo Aktif</span>
+            <button id="btn-toggle-saldo" class="icon-btn-ghost" type="button" aria-label="Sembunyikan atau Tampilkan Saldo">
+              <span id="eye-icon">👁️</span>
+            </button>
+          </div>
+          <div id="hero-total-saldo" class="hero-amount tabular-nums">Rp 0</div>
+          <div class="hero-sub">Gabungan seluruh rekening aktif</div>
+        </div>
+
+        <!-- 4 Tombol Aksi Cepat -->
+        <div class="quick-actions-grid">
+          <button class="quick-action-btn" type="button" onclick="openTxModal('Keluar')">
+            <span class="qa-circle qa-keluar">↑</span>
+            <span class="qa-label">Keluar</span>
+          </button>
+          <button class="quick-action-btn" type="button" onclick="openTxModal('Masuk')">
+            <span class="qa-circle qa-masuk">↓</span>
+            <span class="qa-label">Masuk</span>
+          </button>
+          <button class="quick-action-btn" type="button" onclick="openTxModal('Transfer')">
+            <span class="qa-circle qa-transfer">⇄</span>
+            <span class="qa-label">Transfer</span>
+          </button>
+          <button class="quick-action-btn" type="button" onclick="switchTab('riwayat')">
+            <span class="qa-circle qa-riwayat">☰</span>
+            <span class="qa-label">Riwayat</span>
+          </button>
+        </div>
+
+        <!-- Filter Waktu Global -->
+        <div class="filter-pills-row" id="dash-time-filters">
+          <button class="pill-btn" data-range="today" onclick="setGlobalRange('today')">Hari Ini</button>
+          <button class="pill-btn" data-range="7days" onclick="setGlobalRange('7days')">7 Hari</button>
+          <button class="pill-btn active" data-range="month" onclick="setGlobalRange('month')">Bulan Ini</button>
+          <button class="pill-btn" data-range="custom" onclick="setGlobalRange('custom')">Kustom</button>
+        </div>
+        <div id="dash-custom-dates" class="custom-date-box hidden">
+          <div class="custom-date-field">
+            <label for="dash-start-date">Dari</label>
+            <input type="date" id="dash-start-date" onchange="renderAll()">
+          </div>
+          <div class="custom-date-field">
+            <label for="dash-end-date">Sampai</label>
+            <input type="date" id="dash-end-date" onchange="renderAll()">
+          </div>
+        </div>
+
+        <!-- Quick Overview 3 Kolom -->
+        <div class="overview-card">
+          <div class="overview-col">
+            <span class="ov-label">Masuk</span>
+            <span id="ov-masuk" class="ov-val text-masuk tabular-nums">Rp 0</span>
+          </div>
+          <div class="overview-divider"></div>
+          <div class="overview-col">
+            <span class="ov-label">Keluar</span>
+            <span id="ov-keluar" class="ov-val text-keluar tabular-nums">Rp 0</span>
+          </div>
+          <div class="overview-divider"></div>
+          <div class="overview-col">
+            <span class="ov-label">Selisih</span>
+            <span id="ov-selisih" class="ov-val tabular-nums">Rp 0</span>
+          </div>
+        </div>
+
+        <!-- Kartu Saldo Rekening -->
+        <div class="section-header">
+          <h2 class="section-title">Rekening</h2>
+          <button class="text-link-btn" type="button" onclick="switchTab('kelola', 'rekening')">Kelola</button>
+        </div>
+        <div id="dash-rekening-list" class="rekening-scroll"></div>
+
+        <!-- Budgeting Kantong (Bulan Berjalan) -->
+        <div class="section-header">
+          <h2 class="section-title">Budget Kantong (Bulan Ini)</h2>
+          <button class="text-link-btn" type="button" onclick="switchTab('kelola', 'kantong')">Atur</button>
+        </div>
+        <div id="dash-kantong-list" class="card-stack"></div>
+
+        <!-- Transaksi Terbaru -->
+        <div class="section-header">
+          <h2 class="section-title">Transaksi Terbaru</h2>
+          <button class="text-link-btn" type="button" onclick="switchTab('riwayat')">Lihat Semua</button>
+        </div>
+        <div id="dash-recent-tx" class="card-stack"></div>
+      </section>
+
+      <!-- TAB 2: RIWAYAT -->
+      <section id="tab-riwayat" class="tab-view hidden" data-enter>
+        <div class="section-header" style="margin-top: 0;">
+          <h1 class="page-title">Riwayat Transaksi</h1>
+        </div>
+
+        <div class="search-filter-card">
+          <div class="form-group">
+            <label for="riwayat-search">Cari Keterangan</label>
+            <input type="text" id="riwayat-search" placeholder="Ketik keterangan transaksi..." oninput="renderRiwayat()">
+          </div>
+          <div class="filter-grid-2">
+            <div class="form-group">
+              <label for="riwayat-filter-tipe">Tipe</label>
+              <select id="riwayat-filter-tipe" onchange="renderRiwayat()">
+                <option value="">Semua Tipe</option>
+                <option value="Keluar">Uang Keluar</option>
+                <option value="Masuk">Uang Masuk</option>
+                <option value="Transfer">Transfer</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="riwayat-filter-rekening">Rekening</label>
+              <select id="riwayat-filter-rekening" onchange="renderRiwayat()">
+                <option value="">Semua Rekening</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="riwayat-filter-kantong">Kantong</label>
+              <select id="riwayat-filter-kantong" onchange="renderRiwayat()">
+                <option value="">Semua Kantong</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="riwayat-filter-kategori">Kategori</label>
+              <select id="riwayat-filter-kategori" onchange="renderRiwayat()">
+                <option value="">Semua Kategori</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="riwayat-list" class="riwayat-groups"></div>
+      </section>
+
+      <!-- TAB 4: ANALISIS -->
+      <section id="tab-analisis" class="tab-view hidden" data-enter>
+        <div class="section-header" style="margin-top: 0;">
+          <h1 class="page-title">Analisis Keuangan</h1>
+        </div>
+
+        <div class="filter-pills-row" id="analisis-time-filters">
+          <button class="pill-btn" data-range="today" onclick="setGlobalRange('today')">Hari Ini</button>
+          <button class="pill-btn" data-range="7days" onclick="setGlobalRange('7days')">7 Hari</button>
+          <button class="pill-btn active" data-range="month" onclick="setGlobalRange('month')">Bulan Ini</button>
+          <button class="pill-btn" data-range="custom" onclick="setGlobalRange('custom')">Kustom</button>
+        </div>
+
+        <!-- Kartu Donut Chart Kontras Gelap -->
+        <div class="donut-dark-card">
+          <div class="donut-header">
+            <span class="donut-title">Proporsi Pengeluaran</span>
+            <div class="segmented-mini">
+              <button id="btn-donut-kategori" class="seg-mini-btn active" type="button" onclick="setDonutMode('kategori')">Kategori</button>
+              <button id="btn-donut-kantong" class="seg-mini-btn" type="button" onclick="setDonutMode('kantong')">Kantong</button>
+            </div>
+          </div>
+          <div class="donut-body">
+            <div class="donut-canvas-wrap">
+              <canvas id="chart-donut"></canvas>
+              <div class="donut-center-text">
+                <span class="donut-center-label">Total</span>
+                <span id="donut-total-val" class="donut-center-amount tabular-nums">Rp 0</span>
+              </div>
+            </div>
+            <div id="donut-legend" class="donut-legend"></div>
+          </div>
+        </div>
+
+        <!-- Grafik Tren Pengeluaran -->
+        <div class="card-surface" style="margin-top: 16px;">
+          <h2 class="section-title" style="margin-bottom: 12px;">Tren Pengeluaran</h2>
+          <div class="bar-canvas-wrap">
+            <canvas id="chart-trend"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: KELOLA -->
+      <section id="tab-kelola" class="tab-view hidden" data-enter>
+        <div class="section-header" style="margin-top: 0;">
+          <h1 class="page-title">Kelola Data & PIN</h1>
+        </div>
+
+        <div class="segmented-tabs" id="kelola-subtabs">
+          <button class="seg-tab active" data-sub="rekening" onclick="switchKelolaSub('rekening')">Rekening</button>
+          <button class="seg-tab" data-sub="kantong" onclick="switchKelolaSub('kantong')">Kantong</button>
+          <button class="seg-tab" data-sub="kategori" onclick="switchKelolaSub('kategori')">Kategori</button>
+          <button class="seg-tab" data-sub="pin" onclick="switchKelolaSub('pin')">PIN</button>
+        </div>
+
+        <div id="kelola-content" class="card-stack" style="margin-top: 16px;"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+      <button class="nav-item active" data-tab="dashboard" type="button" onclick="switchTab('dashboard')">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-text">Dashboard</span>
+      </button>
+      <button class="nav-item" data-tab="riwayat" type="button" onclick="switchTab('riwayat')">
+        <span class="nav-icon">📄</span>
+        <span class="nav-text">Riwayat</span>
+      </button>
+      <button class="nav-item nav-catat" type="button" onclick="openTxModal('Keluar')" aria-label="Catat Transaksi Baru">
+        <span class="nav-catat-circle">+</span>
+      </button>
+      <button class="nav-item" data-tab="analisis" type="button" onclick="switchTab('analisis')">
+        <span class="nav-icon">📊</span>
+        <span class="nav-text">Analisis</span>
+      </button>
+      <button class="nav-item" data-tab="kelola" type="button" onclick="switchTab('kelola')">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-text">Kelola</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <?!= include('Modals'); ?>
+  <?!= include('Scripts'); ?>
+</body>
+</html>

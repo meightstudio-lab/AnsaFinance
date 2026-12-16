@@ -1,0 +1,166 @@
+<!-- PIN LOCK SCREEN -->
+<div id="pin-screen" class="pin-screen">
+  <div class="brand-title" style="font-size: 26px; margin-bottom: 6px;">ANSA Finance</div>
+  <div style="font-size: 13px; color: var(--text-secondary);">Masukkan PIN (4–6 digit)</div>
+  <div id="pin-dots" class="pin-dots">
+    <span class="pin-dot"></span>
+    <span class="pin-dot"></span>
+    <span class="pin-dot"></span>
+    <span class="pin-dot"></span>
+    <span class="pin-dot"></span>
+    <span class="pin-dot"></span>
+  </div>
+  <div id="pin-error" class="text-keluar" style="font-size: 13px; min-height: 20px; margin-bottom: 8px;"></div>
+  <div class="pin-keypad">
+    <button class="pin-key" type="button" onclick="pressPin('1')">1</button>
+    <button class="pin-key" type="button" onclick="pressPin('2')">2</button>
+    <button class="pin-key" type="button" onclick="pressPin('3')">3</button>
+    <button class="pin-key" type="button" onclick="pressPin('4')">4</button>
+    <button class="pin-key" type="button" onclick="pressPin('5')">5</button>
+    <button class="pin-key" type="button" onclick="pressPin('6')">6</button>
+    <button class="pin-key" type="button" onclick="pressPin('7')">7</button>
+    <button class="pin-key" type="button" onclick="pressPin('8')">8</button>
+    <button class="pin-key" type="button" onclick="pressPin('9')">9</button>
+    <button class="pin-key" type="button" onclick="clearPin()" aria-label="Hapus Semua">C</button>
+    <button class="pin-key" type="button" onclick="pressPin('0')">0</button>
+    <button class="pin-key" type="button" onclick="backspacePin()" aria-label="Hapus Satu Digit">⌫</button>
+  </div>
+  <button id="btn-pin-submit" class="btn-primary" style="max-width: 244px; margin-top: 18px;" type="button" onclick="submitPin()">Masuk</button>
+</div>
+
+<!-- MODAL CATAT / EDIT TRANSAKSI -->
+<div id="modal-tx" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h2 id="modal-tx-title" class="modal-title">Catat Transaksi</h2>
+      <button class="icon-btn" type="button" onclick="closeTxModal()" aria-label="Tutup Modal">✕</button>
+    </div>
+
+    <div class="segmented-tabs" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 14px;">
+      <button class="seg-tab active" data-txtype="Keluar" type="button" onclick="setTxType('Keluar')">Uang Keluar</button>
+      <button class="seg-tab" data-txtype="Masuk" type="button" onclick="setTxType('Masuk')">Uang Masuk</button>
+      <button class="seg-tab" data-txtype="Transfer" type="button" onclick="setTxType('Transfer')">Transfer</button>
+    </div>
+
+    <form id="form-tx" onsubmit="handleTxSubmit(event)">
+      <input type="hidden" id="tx-id">
+
+      <div class="form-group">
+        <label for="tx-nominal">Nominal (Rp)</label>
+        <input type="text" id="tx-nominal" inputmode="decimal" placeholder="0" required>
+        <div class="nominal-chips">
+          <button class="chip-btn" type="button" onclick="addNominalChip(5000)">+5rb</button>
+          <button class="chip-btn" type="button" onclick="addNominalChip(10000)">+10rb</button>
+          <button class="chip-btn" type="button" onclick="addNominalChip(25000)">+25rb</button>
+          <button class="chip-btn" type="button" onclick="addNominalChip(50000)">+50rb</button>
+          <button class="chip-btn" type="button" onclick="addNominalChip(100000)">+100rb</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="tx-tanggal">Tanggal</label>
+        <input type="date" id="tx-tanggal" required>
+      </div>
+
+      <div id="group-rek-asal" class="form-group">
+        <label id="label-rek-asal" for="tx-rek-asal">Rekening Asal</label>
+        <select id="tx-rek-asal"></select>
+      </div>
+
+      <div id="group-rek-tujuan" class="form-group hidden">
+        <label for="tx-rek-tujuan">Rekening Tujuan</label>
+        <select id="tx-rek-tujuan"></select>
+      </div>
+
+      <div id="group-biaya-admin" class="form-group hidden">
+        <label for="tx-biaya-admin">Biaya Admin (Opsional)</label>
+        <input type="text" id="tx-biaya-admin" inputmode="decimal" placeholder="0" value="0">
+      </div>
+
+      <div id="group-kantong" class="form-group">
+        <label for="tx-kantong">Kantong (Pos Anggaran)</label>
+        <select id="tx-kantong"></select>
+      </div>
+
+      <div id="group-kategori" class="form-group">
+        <label for="tx-kategori">Kategori</label>
+        <select id="tx-kategori"></select>
+      </div>
+
+      <div class="form-group">
+        <label for="tx-keterangan">Keterangan</label>
+        <input type="text" id="tx-keterangan" placeholder="Catatan singkat...">
+      </div>
+
+      <button id="btn-tx-save" class="btn-primary" type="submit">Simpan Transaksi</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL DETAIL TRANSAKSI -->
+<div id="modal-tx-detail" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h2 class="modal-title">Detail Transaksi</h2>
+      <button class="icon-btn" type="button" onclick="closeDetailModal()" aria-label="Tutup Detail">✕</button>
+    </div>
+    <div id="detail-body" style="margin-bottom: 16px;"></div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+      <button class="btn-secondary" type="button" onclick="editCurrentDetail()">Edit</button>
+      <button class="btn-danger" type="button" onclick="confirmDeleteDetail()">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL MASTER DATA (REKENING / KANTONG / KATEGORI) -->
+<div id="modal-master" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h2 id="modal-master-title" class="modal-title">Tambah Data</h2>
+      <button class="icon-btn" type="button" onclick="closeMasterModal()" aria-label="Tutup Modal">✕</button>
+    </div>
+    <form id="form-master" onsubmit="handleMasterSubmit(event)">
+      <input type="hidden" id="master-kind">
+      <input type="hidden" id="master-id">
+
+      <div class="form-group">
+        <label for="master-nama">Nama</label>
+        <input type="text" id="master-nama" required>
+      </div>
+
+      <div id="master-group-saldo" class="form-group hidden">
+        <label for="master-saldo">Saldo Awal (Rp)</label>
+        <input type="text" id="master-saldo" inputmode="decimal" value="0">
+      </div>
+
+      <div id="master-group-warna" class="form-group hidden">
+        <label>Warna Kartu Rekening</label>
+        <input type="hidden" id="master-warna" value="#4A3222">
+        <div id="master-swatches" class="swatch-grid"></div>
+      </div>
+
+      <div id="master-group-budget" class="form-group hidden">
+        <label for="master-budget">Budget Bulanan (Rp)</label>
+        <input type="text" id="master-budget" inputmode="decimal" value="0">
+      </div>
+
+      <div id="master-group-tipe" class="form-group hidden">
+        <label for="master-tipe">Tipe Kategori</label>
+        <select id="master-tipe">
+          <option value="Keluar">Keluar</option>
+          <option value="Masuk">Masuk</option>
+        </select>
+      </div>
+
+      <div id="master-group-status" class="form-group hidden">
+        <label for="master-status">Status</label>
+        <select id="master-status">
+          <option value="Aktif">Aktif</option>
+          <option value="Arsip">Arsip</option>
+        </select>
+      </div>
+
+      <button class="btn-primary" type="submit">Simpan</button>
+    </form>
+  </div>
+</div>
