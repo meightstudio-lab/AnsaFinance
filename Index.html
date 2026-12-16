@@ -4,11 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>ANSA Finance — Catatan Keuangan</title>
+  <link rel="manifest" href="<?!= ScriptApp.getService().getUrl() ?>?asset=manifest">
+  <link rel="apple-touch-icon" href="<?!= pwaIconDataUri_('180') ?>">
+  <meta name="theme-color" id="theme-color-meta" content="#4A3222">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ANSA Finance">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <?!= include('Styles'); ?>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script defer src="https://unpkg.com/lucide@0.468.0"></script>
+  <?!= include_('Styles'); ?>
 </head>
 <body>
   <!-- App Shell -->
@@ -16,15 +22,22 @@
     <!-- Top Bar -->
     <header class="top-bar">
       <div class="top-bar-brand">
-        <span class="brand-title">ANSA Finance</span>
+        <span class="top-bar-logo-wrap"><img class="ansa-logo-img top-bar-logo" alt="Logo ANSA Finance"></span>
+        <span class="brand-title"><span>ANSA</span> <span class="brand-finance">Finance</span></span>
       </div>
       <div class="top-bar-actions">
-        <button id="btn-theme-toggle" class="icon-btn" type="button" aria-label="Ganti Tema Terang atau Gelap" title="Ganti Tema">
-          <span id="theme-icon-sun" class="hidden">☀️</span>
-          <span id="theme-icon-moon">🌙</span>
+        <button class="icon-btn icon-btn-calendar" type="button" onclick="switchTab('kalender')" aria-label="Buka Kalender dan Reminder" title="Kalender">
+          <i data-lucide="calendar-days" aria-hidden="true"></i>
         </button>
-        <button id="btn-lock-app" class="icon-btn" type="button" aria-label="Kunci Aplikasi" title="Kunci Layar">
-          🔒
+        <button class="icon-btn icon-btn-savings" type="button" onclick="switchTab('tabungan')" aria-label="Buka Target Tabungan" title="Tabungan">
+          <i data-lucide="sprout" aria-hidden="true"></i>
+        </button>
+        <button id="btn-theme-toggle" class="icon-btn icon-btn-theme" type="button" aria-label="Ganti Tema Terang atau Gelap" title="Ganti Tema">
+          <span id="theme-icon-sun" class="hidden"><i data-lucide="sun" aria-hidden="true"></i></span>
+          <span id="theme-icon-moon"><i data-lucide="moon" aria-hidden="true"></i></span>
+        </button>
+        <button id="btn-lock-app" class="icon-btn icon-btn-lock" type="button" aria-label="Kunci Aplikasi" title="Kunci Layar">
+          <i data-lucide="lock" aria-hidden="true"></i>
         </button>
       </div>
     </header>
@@ -33,12 +46,34 @@
     <main class="main-content">
       <!-- TAB 1: DASHBOARD -->
       <section id="tab-dashboard" class="tab-view active" data-enter>
+        <div id="dashboard-skeleton" class="dashboard-skeleton hidden" aria-label="Memuat Dashboard" aria-live="polite">
+          <div class="skeleton-hero skeleton-shimmer">
+            <div class="skeleton-line skeleton-line-short"></div>
+            <div class="skeleton-line skeleton-line-amount"></div>
+            <div class="skeleton-line skeleton-line-medium"></div>
+          </div>
+          <div class="skeleton-actions">
+            <div class="skeleton-square skeleton-shimmer"></div>
+            <div class="skeleton-square skeleton-shimmer"></div>
+            <div class="skeleton-square skeleton-shimmer"></div>
+            <div class="skeleton-square skeleton-shimmer"></div>
+          </div>
+          <div class="skeleton-line skeleton-line-heading"></div>
+          <div class="skeleton-card-row">
+            <div class="skeleton-card skeleton-shimmer"></div>
+            <div class="skeleton-card skeleton-shimmer"></div>
+          </div>
+          <div class="skeleton-line skeleton-line-heading"></div>
+          <div class="skeleton-card skeleton-shimmer"></div>
+        </div>
         <!-- Hero Card Total Saldo -->
         <div class="hero-card">
+          <div class="hero-glow" aria-hidden="true"></div>
+          <img class="ansa-logo-img hero-watermark" alt="" aria-hidden="true">
           <div class="hero-card-top">
             <span class="hero-label">Total Saldo Aktif</span>
             <button id="btn-toggle-saldo" class="icon-btn-ghost" type="button" aria-label="Sembunyikan atau Tampilkan Saldo">
-              <span id="eye-icon">👁️</span>
+              <i id="eye-icon" data-lucide="eye" aria-hidden="true"></i>
             </button>
           </div>
           <div id="hero-total-saldo" class="hero-amount tabular-nums">Rp 0</div>
@@ -46,23 +81,25 @@
         </div>
 
         <!-- 4 Tombol Aksi Cepat -->
-        <div class="quick-actions-grid">
-          <button class="quick-action-btn" type="button" onclick="openTxModal('Keluar')">
-            <span class="qa-circle qa-keluar">↑</span>
-            <span class="qa-label">Keluar</span>
-          </button>
-          <button class="quick-action-btn" type="button" onclick="openTxModal('Masuk')">
-            <span class="qa-circle qa-masuk">↓</span>
-            <span class="qa-label">Masuk</span>
-          </button>
-          <button class="quick-action-btn" type="button" onclick="openTxModal('Transfer')">
-            <span class="qa-circle qa-transfer">⇄</span>
-            <span class="qa-label">Transfer</span>
-          </button>
-          <button class="quick-action-btn" type="button" onclick="switchTab('riwayat')">
-            <span class="qa-circle qa-riwayat">☰</span>
-            <span class="qa-label">Riwayat</span>
-          </button>
+        <div class="quick-actions-surface">
+          <div class="quick-actions-grid">
+            <button class="quick-action-btn" type="button" onclick="openTxModal('Keluar')">
+              <span class="qa-squircle qa-keluar"><i data-lucide="arrow-up-right" aria-hidden="true"></i></span>
+              <span class="qa-label">Keluar</span>
+            </button>
+            <button class="quick-action-btn" type="button" onclick="openTxModal('Masuk')">
+              <span class="qa-squircle qa-masuk"><i data-lucide="arrow-down-left" aria-hidden="true"></i></span>
+              <span class="qa-label">Masuk</span>
+            </button>
+            <button class="quick-action-btn" type="button" onclick="openTxModal('Transfer')">
+              <span class="qa-squircle qa-transfer"><i data-lucide="arrow-left-right" aria-hidden="true"></i></span>
+              <span class="qa-label">Transfer</span>
+            </button>
+            <button class="quick-action-btn" type="button" onclick="switchTab('riwayat')">
+              <span class="qa-squircle qa-riwayat"><i data-lucide="receipt-text" aria-hidden="true"></i></span>
+              <span class="qa-label">Riwayat</span>
+            </button>
+          </div>
         </div>
 
         <!-- Filter Waktu Global -->
@@ -75,11 +112,11 @@
         <div id="dash-custom-dates" class="custom-date-box hidden">
           <div class="custom-date-field">
             <label for="dash-start-date">Dari</label>
-            <input type="date" id="dash-start-date" onchange="renderAll()">
+            <input type="date" id="dash-start-date" onchange="syncCustomDates('dash')">
           </div>
           <div class="custom-date-field">
             <label for="dash-end-date">Sampai</label>
-            <input type="date" id="dash-end-date" onchange="renderAll()">
+            <input type="date" id="dash-end-date" onchange="syncCustomDates('dash')">
           </div>
         </div>
 
@@ -113,7 +150,14 @@
           <h2 class="section-title">Budget Kantong (Bulan Ini)</h2>
           <button class="text-link-btn" type="button" onclick="switchTab('kelola', 'kantong')">Atur</button>
         </div>
-        <div id="dash-kantong-list" class="card-stack"></div>
+        <div id="dash-kantong-list" class="horizontal-card-carousel budget-carousel"></div>
+
+        <!-- Target Tabungan Preview -->
+        <div class="section-header">
+          <h2 class="section-title">Target Tabungan</h2>
+          <button class="text-link-btn" type="button" onclick="switchTab('tabungan')">Lihat Semua</button>
+        </div>
+        <div id="dash-tabungan-list" class="card-stack"></div>
 
         <!-- Transaksi Terbaru -->
         <div class="section-header">
@@ -130,38 +174,32 @@
         </div>
 
         <div class="search-filter-card">
-          <div class="form-group">
+          <div class="form-group" style="margin-bottom: 10px;">
             <label for="riwayat-search">Cari Keterangan</label>
             <input type="text" id="riwayat-search" placeholder="Ketik keterangan transaksi..." oninput="renderRiwayat()">
           </div>
-          <div class="filter-grid-2">
-            <div class="form-group">
-              <label for="riwayat-filter-tipe">Tipe</label>
-              <select id="riwayat-filter-tipe" onchange="renderRiwayat()">
-                <option value="">Semua Tipe</option>
-                <option value="Keluar">Uang Keluar</option>
-                <option value="Masuk">Uang Masuk</option>
-                <option value="Transfer">Transfer</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="riwayat-filter-rekening">Rekening</label>
-              <select id="riwayat-filter-rekening" onchange="renderRiwayat()">
-                <option value="">Semua Rekening</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="riwayat-filter-kantong">Kantong</label>
-              <select id="riwayat-filter-kantong" onchange="renderRiwayat()">
-                <option value="">Semua Kantong</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label for="riwayat-filter-kategori">Kategori</label>
-              <select id="riwayat-filter-kategori" onchange="renderRiwayat()">
-                <option value="">Semua Kategori</option>
-              </select>
-            </div>
+          <div class="filter-chips-wrap">
+            <input type="hidden" id="riwayat-filter-tipe" value="">
+            <input type="hidden" id="riwayat-filter-rekening" value="">
+            <input type="hidden" id="riwayat-filter-kantong" value="">
+            <input type="hidden" id="riwayat-filter-kategori" value="">
+            <input type="hidden" id="riwayat-sort" value="newest">
+
+            <button type="button" class="custom-filter-pill" id="pill-filter-tipe" onclick="openFilterPicker('tipe')">
+              <span>Tipe: Semua</span><i class="pill-caret" data-lucide="chevron-down" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="custom-filter-pill" id="pill-filter-rekening" onclick="openFilterPicker('rekening')">
+              <span>Rekening: Semua</span><i class="pill-caret" data-lucide="chevron-down" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="custom-filter-pill" id="pill-filter-kantong" onclick="openFilterPicker('kantong')">
+              <span>Kantong: Semua</span><i class="pill-caret" data-lucide="chevron-down" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="custom-filter-pill" id="pill-filter-kategori" onclick="openFilterPicker('kategori')">
+              <span>Kategori: Semua</span><i class="pill-caret" data-lucide="chevron-down" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="custom-filter-pill active" id="pill-filter-sort" onclick="openFilterPicker('sort')">
+              <span>Urut: Paling Terbaru</span><i class="pill-caret" data-lucide="chevron-down" aria-hidden="true"></i>
+            </button>
           </div>
         </div>
 
@@ -170,6 +208,11 @@
 
       <!-- TAB 4: ANALISIS -->
       <section id="tab-analisis" class="tab-view hidden" data-enter>
+        <div id="analisis-loading" class="secondary-loading hidden" aria-live="polite">
+          <div class="skeleton-line skeleton-line-heading skeleton-shimmer"></div>
+          <div class="skeleton-chart skeleton-shimmer"></div>
+          <div class="skeleton-card skeleton-shimmer"></div>
+        </div>
         <div class="section-header" style="margin-top: 0;">
           <h1 class="page-title">Analisis Keuangan</h1>
         </div>
@@ -180,12 +223,28 @@
           <button class="pill-btn active" data-range="month" onclick="setGlobalRange('month')">Bulan Ini</button>
           <button class="pill-btn" data-range="custom" onclick="setGlobalRange('custom')">Kustom</button>
         </div>
+        <div id="analisis-custom-dates" class="custom-date-box hidden">
+          <div class="custom-date-field">
+            <label for="analisis-start-date">Dari</label>
+            <input type="date" id="analisis-start-date" onchange="syncCustomDates('analisis')">
+          </div>
+          <div class="custom-date-field">
+            <label for="analisis-end-date">Sampai</label>
+            <input type="date" id="analisis-end-date" onchange="syncCustomDates('analisis')">
+          </div>
+        </div>
+
+        <!-- Toggle Pengeluaran / Pemasukan -->
+        <div class="segmented-tabs sliding-indicator" id="analisis-type-toggle" style="grid-template-columns: 1fr 1fr; margin-bottom: 14px;">
+          <button id="btn-analisis-keluar" class="seg-tab active" type="button" onclick="setAnalisisType('Keluar')">Pengeluaran</button>
+          <button id="btn-analisis-masuk" class="seg-tab" type="button" onclick="setAnalisisType('Masuk')">Pemasukan</button>
+        </div>
 
         <!-- Kartu Donut Chart Kontras Gelap -->
         <div class="donut-dark-card">
           <div class="donut-header">
-            <span class="donut-title">Proporsi Pengeluaran</span>
-            <div class="segmented-mini">
+            <span id="donut-card-title" class="donut-title">Proporsi Pengeluaran</span>
+            <div id="donut-mode-switch" class="segmented-mini sliding-indicator">
               <button id="btn-donut-kategori" class="seg-mini-btn active" type="button" onclick="setDonutMode('kategori')">Kategori</button>
               <button id="btn-donut-kantong" class="seg-mini-btn" type="button" onclick="setDonutMode('kantong')">Kantong</button>
             </div>
@@ -202,13 +261,53 @@
           </div>
         </div>
 
-        <!-- Grafik Tren Pengeluaran -->
+        <!-- Grafik Tren -->
         <div class="card-surface" style="margin-top: 16px;">
-          <h2 class="section-title" style="margin-bottom: 12px;">Tren Pengeluaran</h2>
+          <h2 id="trend-card-title" class="section-title" style="margin-bottom: 12px;">Tren Pengeluaran</h2>
           <div class="bar-canvas-wrap">
             <canvas id="chart-trend"></canvas>
           </div>
         </div>
+      </section>
+
+      <!-- TAB: TABUNGAN -->
+      <section id="tab-tabungan" class="tab-view hidden" data-enter>
+        <div class="section-header" style="margin-top: 0;">
+          <h1 class="page-title">Target Tabungan</h1>
+          <button class="text-link-btn" type="button" onclick="openTabunganModal()">+ Baru</button>
+        </div>
+        <div id="tabungan-list" class="card-stack"></div>
+      </section>
+
+      <!-- TAB: KALENDER & REMINDER -->
+      <section id="tab-kalender" class="tab-view hidden" data-enter>
+        <div id="kalender-loading" class="secondary-loading hidden" aria-live="polite">
+          <div class="skeleton-line skeleton-line-heading skeleton-shimmer"></div>
+          <div class="skeleton-chart skeleton-shimmer"></div>
+        </div>
+        <div class="section-header" style="margin-top: 0;">
+          <h1 class="page-title">Kalender & Reminder</h1>
+          <button class="text-link-btn" type="button" onclick="openReminderModal()">+ Reminder</button>
+        </div>
+
+        <div class="card-surface" style="margin-bottom: 14px;">
+          <div class="cal-header">
+            <button class="icon-btn" type="button" onclick="changeCalMonth(-1)" aria-label="Bulan Sebelumnya"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+            <span id="cal-month-label" class="section-title"></span>
+            <button class="icon-btn" type="button" onclick="changeCalMonth(1)" aria-label="Bulan Berikutnya"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+          </div>
+          <div class="cal-weekdays">
+            <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+          </div>
+          <div id="cal-grid" class="cal-grid"></div>
+          <div class="cal-legend">
+            <span><i class="cal-dot dot-masuk"></i> Masuk</span>
+            <span><i class="cal-dot dot-keluar"></i> Keluar</span>
+            <span><i class="cal-dot dot-reminder"></i> Reminder</span>
+          </div>
+        </div>
+
+        <div id="cal-selected-detail" class="card-stack"></div>
       </section>
 
       <!-- TAB 5: KELOLA -->
@@ -217,7 +316,17 @@
           <h1 class="page-title">Kelola Data & PIN</h1>
         </div>
 
-        <div class="segmented-tabs" id="kelola-subtabs">
+        <div id="pwa-install-card" class="pwa-install-card card-surface hidden" aria-live="polite">
+          <span class="pwa-install-icon"><i data-lucide="download" aria-hidden="true"></i></span>
+          <div class="pwa-install-copy">
+            <strong>Install ANSA Finance</strong>
+            <p id="pwa-install-description">Tambahkan aplikasi ke perangkat agar lebih mudah dibuka.</p>
+            <p id="pwa-ios-help" class="hidden">Ketuk ikon Share lalu pilih Tambah ke Layar Utama.</p>
+          </div>
+          <button id="pwa-install-button" class="btn-primary" type="button" onclick="installPwaApp()">Install ANSA Finance</button>
+        </div>
+
+        <div class="segmented-tabs sliding-indicator" id="kelola-subtabs">
           <button class="seg-tab active" data-sub="rekening" onclick="switchKelolaSub('rekening')">Rekening</button>
           <button class="seg-tab" data-sub="kantong" onclick="switchKelolaSub('kantong')">Kantong</button>
           <button class="seg-tab" data-sub="kategori" onclick="switchKelolaSub('kategori')">Kategori</button>
@@ -231,22 +340,22 @@
     <!-- Bottom Navigation Bar -->
     <nav class="bottom-nav" aria-label="Navigasi Utama">
       <button class="nav-item active" data-tab="dashboard" type="button" onclick="switchTab('dashboard')">
-        <span class="nav-icon">🏠</span>
+        <span class="nav-icon"><i data-lucide="house" aria-hidden="true"></i></span>
         <span class="nav-text">Dashboard</span>
       </button>
       <button class="nav-item" data-tab="riwayat" type="button" onclick="switchTab('riwayat')">
-        <span class="nav-icon">📄</span>
+        <span class="nav-icon"><i data-lucide="receipt-text" aria-hidden="true"></i></span>
         <span class="nav-text">Riwayat</span>
       </button>
-      <button class="nav-item nav-catat" type="button" onclick="openTxModal('Keluar')" aria-label="Catat Transaksi Baru">
-        <span class="nav-catat-circle">+</span>
+      <button id="btn-nav-add" class="nav-item nav-catat" type="button" onclick="openTxModal('Keluar')" aria-label="Catat Transaksi Baru">
+        <span class="nav-catat-circle"><i data-lucide="plus" aria-hidden="true"></i></span>
       </button>
       <button class="nav-item" data-tab="analisis" type="button" onclick="switchTab('analisis')">
-        <span class="nav-icon">📊</span>
+        <span class="nav-icon"><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i></span>
         <span class="nav-text">Analisis</span>
       </button>
       <button class="nav-item" data-tab="kelola" type="button" onclick="switchTab('kelola')">
-        <span class="nav-icon">⚙️</span>
+        <span class="nav-icon"><i data-lucide="settings-2" aria-hidden="true"></i></span>
         <span class="nav-text">Kelola</span>
       </button>
     </nav>
@@ -254,8 +363,14 @@
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="custom-select-backdrop" class="custom-select-backdrop hidden" onclick="if(event.target===this) closeCustomSelect()">
+    <div id="custom-select-sheet" class="custom-select-sheet">
+      <div id="custom-select-options" class="custom-select-options"></div>
+    </div>
+  </div>
 
-  <?!= include('Modals'); ?>
-  <?!= include('Scripts'); ?>
+  <?!= include_('Modals'); ?>
+  <?!= include_('Logo'); ?>
+  <?!= include_('Scripts'); ?>
 </body>
 </html>

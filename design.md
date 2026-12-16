@@ -13,7 +13,7 @@ Aplikasi berjalan sebagai **Single Page Application (SPA)** di dalam `HtmlServic
 
 ### 1.1 Struktur Backend (`.gs`)
 
-* **`Code.gs`**: Entry point `doGet()`, helper `include(filename)`, dan `getAppState()` untuk memuat seluruh state awal.
+* **`Code.gs`**: Entry point `doGet()`, helper `include(filename)`, `getAppState(token, true)` untuk payload Dashboard ringkas (saldo, agregat periode, budget kantong, dan 3 transaksi terbaru), serta `getTransactionsPage()` / `getAllTransactions()` untuk histori sesuai kebutuhan.
 * **`Config.gs`**: Konstanta nama sheet, daftar kolom, dan **8–10 preset warna kurasi** untuk kartu Rekening.
 * **`Setup.gs`**: `initSpreadsheet()` untuk membuat otomatis 5 tab Google Sheets + data awal jika masih kosong.
 * **`Auth.gs`**: Hashing PIN (`SHA-256`), `verifyPin()`, dan `changePin()`.
@@ -22,10 +22,24 @@ Aplikasi berjalan sebagai **Single Page Application (SPA)** di dalam `HtmlServic
 
 ### 1.2 Struktur Frontend (`.html`)
 
-* **`Index.html`**: Kerangka utama SPA (meta *viewport*, Google Fonts *Lora* & *Plus Jakarta Sans*, CDN *Chart.js*, *Bottom Navigation*, dan container 5 layar).
+* **`Index.html`**: Kerangka utama SPA (meta *viewport*, Google Fonts *Lora* & *Plus Jakarta Sans*, *Bottom Navigation*, skeleton Dashboard, dan container layar). Chart.js dimuat ketika Analisis dibuka.
 * **`Styles.html`**: Semua CSS & CSS Variables (tema terpadu **ANSA Light & Dark Mode**, *One System* button/card/radius, dan *micro-interactions*).
 * **`Modals.html`**: Layar kunci PIN, modal Catat & Edit Transaksi (dengan chip nominal cepat), dan dialog konfirmasi hapus.
-* **`Scripts.html`**: State management *client-side*, filter waktu & pencarian, render *Donut Chart* & *Bar Chart*, serta toggle *Light/Dark Mode* & *Hide/Show Saldo*.
+* **`Scripts.html`**: State management *client-side* dengan snapshot sesi stale-while-revalidate, pemuatan halaman Riwayat bertahap, optimistic save/delete dengan rollback, filter waktu & pencarian, render grafik, serta toggle *Light/Dark Mode* & *Hide/Show Saldo*.
+
+### 1.3 Dukungan PWA pada Google Apps Script
+
+* `Code.gs` menyajikan manifest melalui endpoint `?asset=manifest`; ikon disematkan sebagai data URI agar dapat dipakai HtmlService tanpa meng-host file PNG di Apps Script.
+* PNG hasil resize dan manifest statis disimpan di `public/` untuk hosting aset statis; folder tersebut sengaja dikecualikan dari `clasp push`.
+* Service worker tidak didaftarkan pada origin Apps Script karena HtmlService tidak menyediakan URL file statis same-origin yang stabil. Install prompt pada deployment Apps Script karenanya best-effort.
+
+### 1.4 GitHub Pages
+
+* `scripts/build-static.js` merakit template HtmlService menjadi `public/index.html`; semua aset PWA memakai path relatif agar cocok di `/AnsaFinance/`.
+* `public/sw.js` hanya menyimpan shell HTML, manifest, JavaScript bridge, dan ikon pada origin Pages. RPC ke Apps Script berjalan di iframe lintas-origin dan tidak dicache.
+* `GasBridge.html` hanya menerima pesan dari `https://meightstudio-lab.github.io` dan membatasi nama RPC ke allowlist. Endpoint bridge memakai `ALLOWALL` khusus pada halaman bridge; setelah perubahan backend, deploy versi Apps Script terbaru sebelum mengaktifkan Pages.
+* `.github/workflows/deploy.yml` membangun dan menerbitkan `public/` saat ada push ke `main`. Aktifkan GitHub Pages dengan source **GitHub Actions** pada pengaturan repository.
+* Endpoint Apps Script tetap memakai akses `MYSELF`; browser harus memiliki sesi Google yang valid. Pembatasan cookie pihak ketiga dapat memengaruhi iframe pada sebagian browser.
 
 ---
 

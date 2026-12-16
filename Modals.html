@@ -1,7 +1,11 @@
 <!-- PIN LOCK SCREEN -->
 <div id="pin-screen" class="pin-screen">
-  <div class="brand-title" style="font-size: 26px; margin-bottom: 6px;">ANSA Finance</div>
-  <div style="font-size: 13px; color: var(--text-secondary);">Masukkan PIN (4–6 digit)</div>
+  <div class="pin-logo-wrap">
+    <div class="pin-logo-glow" aria-hidden="true"></div>
+    <img class="ansa-logo-img pin-logo" alt="Logo ANSA Finance">
+  </div>
+  <div class="pin-brand-title">ANSA Finance</div>
+  <div class="pin-subtitle">Masukkan PIN (4–6 digit)</div>
   <div id="pin-dots" class="pin-dots">
     <span class="pin-dot"></span>
     <span class="pin-dot"></span>
@@ -21,11 +25,11 @@
     <button class="pin-key" type="button" onclick="pressPin('7')">7</button>
     <button class="pin-key" type="button" onclick="pressPin('8')">8</button>
     <button class="pin-key" type="button" onclick="pressPin('9')">9</button>
-    <button class="pin-key" type="button" onclick="clearPin()" aria-label="Hapus Semua">C</button>
+    <button class="pin-key pin-key-fn" type="button" onclick="clearPin()" aria-label="Hapus Semua">C</button>
     <button class="pin-key" type="button" onclick="pressPin('0')">0</button>
-    <button class="pin-key" type="button" onclick="backspacePin()" aria-label="Hapus Satu Digit">⌫</button>
+    <button class="pin-key pin-key-fn" type="button" onclick="backspacePin()" aria-label="Hapus Satu Digit"><i data-lucide="delete" aria-hidden="true"></i></button>
   </div>
-  <button id="btn-pin-submit" class="btn-primary" style="max-width: 244px; margin-top: 18px;" type="button" onclick="submitPin()">Masuk</button>
+  <button id="btn-pin-submit" class="btn-primary btn-pin-sleek" type="button" onclick="submitPin()">Masuk</button>
 </div>
 
 <!-- MODAL CATAT / EDIT TRANSAKSI -->
@@ -33,10 +37,10 @@
   <div class="modal-sheet">
     <div class="modal-header">
       <h2 id="modal-tx-title" class="modal-title">Catat Transaksi</h2>
-      <button class="icon-btn" type="button" onclick="closeTxModal()" aria-label="Tutup Modal">✕</button>
+      <button class="icon-btn" type="button" onclick="closeTxModal()" aria-label="Tutup Modal"><i data-lucide="x" aria-hidden="true"></i></button>
     </div>
 
-    <div class="segmented-tabs" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 14px;">
+    <div id="tx-type-tabs" class="segmented-tabs sliding-indicator" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 14px;">
       <button class="seg-tab active" data-txtype="Keluar" type="button" onclick="setTxType('Keluar')">Uang Keluar</button>
       <button class="seg-tab" data-txtype="Masuk" type="button" onclick="setTxType('Masuk')">Uang Masuk</button>
       <button class="seg-tab" data-txtype="Transfer" type="button" onclick="setTxType('Transfer')">Transfer</button>
@@ -64,12 +68,18 @@
 
       <div id="group-rek-asal" class="form-group">
         <label id="label-rek-asal" for="tx-rek-asal">Rekening Asal</label>
-        <select id="tx-rek-asal"></select>
+        <div class="custom-select" data-custom-select="tx-rek-asal">
+          <input type="hidden" id="tx-rek-asal">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('tx-rek-asal')"><span id="tx-rek-asal-label">Pilih rekening</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
       </div>
 
       <div id="group-rek-tujuan" class="form-group hidden">
         <label for="tx-rek-tujuan">Rekening Tujuan</label>
-        <select id="tx-rek-tujuan"></select>
+        <div class="custom-select" data-custom-select="tx-rek-tujuan">
+          <input type="hidden" id="tx-rek-tujuan">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('tx-rek-tujuan')"><span id="tx-rek-tujuan-label">Pilih rekening</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
       </div>
 
       <div id="group-biaya-admin" class="form-group hidden">
@@ -79,12 +89,18 @@
 
       <div id="group-kantong" class="form-group">
         <label for="tx-kantong">Kantong (Pos Anggaran)</label>
-        <select id="tx-kantong"></select>
+        <div class="custom-select" data-custom-select="tx-kantong">
+          <input type="hidden" id="tx-kantong">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('tx-kantong')"><span id="tx-kantong-label">Pilih kantong</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
       </div>
 
       <div id="group-kategori" class="form-group">
         <label for="tx-kategori">Kategori</label>
-        <select id="tx-kategori"></select>
+        <div class="custom-select" data-custom-select="tx-kategori">
+          <input type="hidden" id="tx-kategori">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('tx-kategori')"><span id="tx-kategori-label">Pilih kategori</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
       </div>
 
       <div class="form-group">
@@ -102,7 +118,7 @@
   <div class="modal-sheet">
     <div class="modal-header">
       <h2 class="modal-title">Detail Transaksi</h2>
-      <button class="icon-btn" type="button" onclick="closeDetailModal()" aria-label="Tutup Detail">✕</button>
+      <button class="icon-btn" type="button" onclick="closeDetailModal()" aria-label="Tutup Detail"><i data-lucide="x" aria-hidden="true"></i></button>
     </div>
     <div id="detail-body" style="margin-bottom: 16px;"></div>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -117,7 +133,7 @@
   <div class="modal-sheet">
     <div class="modal-header">
       <h2 id="modal-master-title" class="modal-title">Tambah Data</h2>
-      <button class="icon-btn" type="button" onclick="closeMasterModal()" aria-label="Tutup Modal">✕</button>
+      <button class="icon-btn" type="button" onclick="closeMasterModal()" aria-label="Tutup Modal"><i data-lucide="x" aria-hidden="true"></i></button>
     </div>
     <form id="form-master" onsubmit="handleMasterSubmit(event)">
       <input type="hidden" id="master-kind">
@@ -133,6 +149,14 @@
         <input type="text" id="master-saldo" inputmode="decimal" value="0">
       </div>
 
+      <div id="master-group-rekening-type" class="form-group hidden">
+        <label for="master-rekening-type">Tipe Rekening</label>
+        <div class="custom-select" data-custom-select="master-rekening-type">
+          <input type="hidden" id="master-rekening-type">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('master-rekening-type')"><span id="master-rekening-type-label">Pilih tipe rekening</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
+      </div>
+
       <div id="master-group-warna" class="form-group hidden">
         <label>Warna Kartu Rekening</label>
         <input type="hidden" id="master-warna" value="#4A3222">
@@ -144,23 +168,173 @@
         <input type="text" id="master-budget" inputmode="decimal" value="0">
       </div>
 
+      <div id="master-group-icon" class="form-group hidden">
+        <label>Pilih Ikon</label>
+        <input type="hidden" id="master-icon">
+        <div id="master-icon-picker" class="icon-picker-grid" role="group" aria-label="Pilih ikon kantong"></div>
+      </div>
+
       <div id="master-group-tipe" class="form-group hidden">
         <label for="master-tipe">Tipe Kategori</label>
-        <select id="master-tipe">
-          <option value="Keluar">Keluar</option>
-          <option value="Masuk">Masuk</option>
-        </select>
+        <div class="custom-select" data-custom-select="master-tipe">
+          <input type="hidden" id="master-tipe">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('master-tipe')"><span id="master-tipe-label">Pilih tipe</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
       </div>
 
       <div id="master-group-status" class="form-group hidden">
         <label for="master-status">Status</label>
-        <select id="master-status">
-          <option value="Aktif">Aktif</option>
-          <option value="Arsip">Arsip</option>
-        </select>
+        <div class="custom-select" data-custom-select="master-status">
+          <input type="hidden" id="master-status">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('master-status')"><span id="master-status-label">Pilih status</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
       </div>
 
       <button class="btn-primary" type="submit">Simpan</button>
     </form>
+  </div>
+</div>
+
+<!-- MODAL TABUNGAN -->
+<div id="modal-tabungan" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h2 id="modal-tabungan-title" class="modal-title">Buat Target Tabungan</h2>
+      <button class="icon-btn" type="button" onclick="closeTabunganModal()" aria-label="Tutup Modal"><i data-lucide="x" aria-hidden="true"></i></button>
+    </div>
+    <form id="form-tabungan" onsubmit="handleTabunganSubmit(event)">
+      <input type="hidden" id="tab-id">
+      <div class="form-group">
+        <label for="tab-nama">Nama Tabungan</label>
+        <input type="text" id="tab-nama" placeholder="Misal: Dana Darurat, Laptop" required>
+      </div>
+      <div class="form-group">
+        <label for="tab-target">Target Nominal (Rp)</label>
+        <input type="text" id="tab-target" inputmode="decimal" placeholder="0" required>
+      </div>
+      <div class="form-group">
+        <label for="tab-terkumpul">Saldo Terkumpul Saat Ini (Rp)</label>
+        <input type="text" id="tab-terkumpul" inputmode="decimal" value="0">
+      </div>
+      <div class="form-group">
+        <label for="tab-tanggal">Target Tanggal Tercapai</label>
+        <input type="date" id="tab-tanggal" required>
+      </div>
+      <div class="form-group">
+        <label>Pilih Ikon</label>
+        <input type="hidden" id="tab-icon">
+        <div id="tab-icon-picker" class="icon-picker-grid" role="group" aria-label="Pilih ikon target tabungan"></div>
+      </div>
+      <div id="tab-group-status" class="form-group hidden">
+        <label for="tab-status">Status</label>
+        <div class="custom-select" data-custom-select="tab-status">
+          <input type="hidden" id="tab-status">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('tab-status')"><span id="tab-status-label">Pilih status</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <button id="btn-tab-save" class="btn-primary" type="submit">Simpan Tabungan</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL NABUNG / TOP UP TABUNGAN -->
+<div id="modal-tabungan-topup" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h2 id="topup-title" class="modal-title">Tambah Tabungan</h2>
+      <button class="icon-btn" type="button" onclick="closeTopupModal()" aria-label="Tutup Modal"><i data-lucide="x" aria-hidden="true"></i></button>
+    </div>
+    <form onsubmit="handleTopupSubmit(event)">
+      <input type="hidden" id="topup-id">
+      <div class="form-group">
+        <label for="topup-nominal">Nominal Tambahan (Rp)</label>
+        <input type="text" id="topup-nominal" inputmode="decimal" placeholder="0" required>
+        <div class="nominal-chips">
+          <button class="chip-btn" type="button" onclick="addTopupChip(50000)">+50rb</button>
+          <button class="chip-btn" type="button" onclick="addTopupChip(100000)">+100rb</button>
+          <button class="chip-btn" type="button" onclick="addTopupChip(500000)">+500rb</button>
+          <button class="chip-btn" type="button" onclick="addTopupChip(1000000)">+1jt</button>
+        </div>
+      </div>
+      <button class="btn-primary" type="submit">Tambahkan ke Tabungan</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL REMINDER -->
+<div id="modal-reminder" class="modal-backdrop hidden">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h2 id="modal-rem-title" class="modal-title">Buat Reminder</h2>
+      <button class="icon-btn" type="button" onclick="closeReminderModal()" aria-label="Tutup Modal"><i data-lucide="x" aria-hidden="true"></i></button>
+    </div>
+    <form id="form-reminder" onsubmit="handleReminderSubmit(event)">
+      <input type="hidden" id="rem-id">
+      <div class="form-group">
+        <label for="rem-judul">Judul Reminder</label>
+        <input type="text" id="rem-judul" placeholder="Misal: Bayar Listrik, Gajian" required>
+      </div>
+      <div class="form-group">
+        <label for="rem-tipe">Tipe</label>
+        <div class="custom-select" data-custom-select="rem-tipe">
+          <input type="hidden" id="rem-tipe">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('rem-tipe')"><span id="rem-tipe-label">Pilih tipe</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="rem-nominal">Perkiraan Nominal (Rp)</label>
+        <input type="text" id="rem-nominal" inputmode="decimal" value="0">
+      </div>
+      <div class="form-group">
+        <label for="rem-mulai">Tanggal Mulai</label>
+        <input type="date" id="rem-mulai" required>
+      </div>
+      <div class="form-group">
+        <label for="rem-ulang">Pengulangan</label>
+        <div class="custom-select" data-custom-select="rem-ulang">
+          <input type="hidden" id="rem-ulang">
+          <button class="custom-select-trigger" type="button" onclick="openCustomSelect('rem-ulang')"><span id="rem-ulang-label">Pilih pengulangan</span><i data-lucide="chevron-down" aria-hidden="true"></i></button>
+        </div>
+      </div>
+      <div id="rem-group-selesai" class="form-group hidden">
+        <label id="rem-label-selesai" for="rem-selesai">Sampai Tanggal (Opsional untuk Harian/Pekan)</label>
+        <input type="date" id="rem-selesai">
+      </div>
+      <div class="form-group">
+        <label for="rem-keterangan">Keterangan</label>
+        <input type="text" id="rem-keterangan" placeholder="Catatan tambahan...">
+      </div>
+      <button id="btn-rem-save" class="btn-primary" type="submit">Simpan Reminder</button>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL CUSTOM FILTER PICKER (BOTTOM SHEET) -->
+<div id="modal-filter-picker" class="modal-backdrop hidden" onclick="if(event.target===this) closeFilterPicker()">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <h2 id="filter-picker-title" class="modal-title">Pilih Filter</h2>
+      <button class="icon-btn" type="button" onclick="closeFilterPicker()" aria-label="Tutup Pilihan"><i data-lucide="x" aria-hidden="true"></i></button>
+    </div>
+    <div id="filter-picker-options" class="card-stack"></div>
+  </div>
+</div>
+
+<!-- KONFIRMASI HAPUS DATA MASTER -->
+<div id="modal-master-delete" class="modal-backdrop hidden" onclick="if(event.target===this) closeMasterDeleteConfirm()">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="master-delete-title">
+    <div class="modal-header">
+      <h2 id="master-delete-title" class="modal-title">Konfirmasi Hapus</h2>
+      <button class="icon-btn" type="button" onclick="closeMasterDeleteConfirm()" aria-label="Tutup Konfirmasi">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <p id="master-delete-prompt" class="master-delete-prompt"></p>
+    <p class="master-delete-note">Data yang masih dipakai transaksi tidak dapat dihapus. Arsipkan data tersebut agar riwayat dan saldo tetap aman.</p>
+    <p id="master-delete-error" class="master-delete-error hidden" role="alert"></p>
+    <div class="master-delete-actions">
+      <button class="btn-secondary" type="button" onclick="closeMasterDeleteConfirm()">Batal</button>
+      <button id="btn-master-delete-confirm" class="btn-danger" type="button" onclick="confirmMasterDelete()">Hapus</button>
+    </div>
   </div>
 </div>

@@ -34,15 +34,17 @@ Aplikasi web pencatatan keuangan pribadi berbasis **Google Apps Script (GAS)** d
 
 ## 3. Arsitektur & Desain Database (Google Sheets)
 
-Aplikasi menggunakan 1 file Google Spreadsheet yang terdiri dari **5 tab (sheet)**:
+Aplikasi menggunakan 1 file Google Spreadsheet yang terdiri dari **7 tab (sheet)**:
 
 | Nama Sheet | Kolom Utama | Fungsi & Aturan |
 | :--- | :--- | :--- |
 | `Transaksi` | `ID`, `Tanggal`, `Tipe`, `Nominal`, `Biaya_Admin`, `Rekening_Asal`, `Rekening_Tujuan`, `Kantong`, `Kategori`, `Keterangan`, `Created_At`, `Updated_At` | Menyimpan seluruh riwayat transaksi (`Masuk` / `Keluar` / `Transfer`) secara kronologis dengan nominal persis input pengguna. `Biaya_Admin` default `0`. |
 | `Rekening` | `ID`, `Nama_Rekening`, `Saldo_Awal`, `Warna`, `Status` | Daftar rekening/dompet (`Aktif` / `Arsip`) beserta kode warna kartu kurasi. Saldo terkini = `Saldo_Awal + Total Masuk - Total Keluar - Total Transfer Keluar - Total Biaya Admin + Total Transfer Masuk`. |
-| `Kantong` | `ID`, `Nama_Kantong`, `Budget_Bulanan`, `Status` | Daftar pos anggaran bulanan beserta batas maksimal pengeluaran per bulan (`Aktif` / `Arsip`). |
+| `Kantong` | `ID`, `Nama_Kantong`, `Budget_Bulanan`, `Status`, `Icon` | Daftar pos anggaran bulanan beserta batas maksimal pengeluaran per bulan (`Aktif` / `Arsip`) dan nama ikon Lucide opsional. |
 | `Kategori` | `ID`, `Nama_Kategori`, `Tipe`, `Status` | Daftar kategori pemasukan (`Masuk`) dan pengeluaran (`Keluar`). |
 | `Pengaturan` | `Key`, `Value` | Menyimpan PIN login (dalam bentuk *hash* SHA-256) dan preferensi aplikasi (seperti mode tema default). |
+| `Tabungan` | `ID`, `Nama_Tabungan`, `Target_Nominal`, `Terkumpul`, `Target_Tanggal`, `Status`, `Icon` | Menyimpan target tabungan dengan nama ikon Lucide opsional; data lama tanpa ikon menggunakan fallback. |
+| `Reminder` | `ID`, `Judul`, `Tipe`, `Nominal`, `Tanggal_Mulai`, `Pengulangan`, `Tanggal_Selesai`, `Keterangan`, `Status` | Menyimpan reminder pemasukan, pengeluaran, dan jadwal lainnya. |
 
 ---
 

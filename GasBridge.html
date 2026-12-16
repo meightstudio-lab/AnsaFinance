@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ANSA Finance API Bridge</title>
+</head>
+<body>
+  <script>
+    (function() {
+      'use strict';
+
+      var TRUSTED_PARENT_ORIGIN = 'https://meightstudio-lab.github.io';
+      var ALLOWED_METHODS = {
+        verifyPin: true,
+        revokeSession: true,
+        getAppState: true,
+        getTransactionsPage: true,
+        getAllTransactions: true,
+        saveThemePreference: true,
+        saveTransaction: true,
+        updateTransaction: true,
+        deleteTransaction: true,
+        deleteMasterItem: true,
+        saveRekening: true,
+        saveKantong: true,
+        saveKategori: true,
+        changePin: true,
+        saveTabungan: true,
+        saveReminder: true,
+        deleteReminder: true
+      };
+
+      function sendResponse(requestId, success, value) {
+        window.parent.postMessage({
+          channel: 'ansa-finance-bridge',
+          requestId: requestId,
+          success: success,
+          value: success ? value : undefined,
+          error: success ? undefined : {
+            message: value && value.message ? String(value.message) : String(value || 'Permintaan gagal.')
+          }
+        }, TRUSTED_PARENT_ORIGIN);
+      }
+
+      window.addEventListener('message', function(event) {
+        var request = event.data;
+        if (event.source !== window.parent || event.origin !== TRUSTED_PARENT_ORIGIN ||
+            !request || request.channel !== 'ansa-finance-bridge') {
+          return;
+        }
+        if (request.type === 'hello') {
+          window.parent.postMessage({ channel: 'ansa-finance-bridge', type: 'ready' }, TRUSTED_PARENT_ORIGIN);
+          return;
+        }
+        if (typeof request.requestId !== 'string' || request.requestId.length > 100 ||
+            !Array.isArray(request.args) || request.args.length > 10 ||
+            !Object.prototype.hasOwnProperty.call(ALLOWED_METHODS, request.method)) return;
+
+        var runner = google.script.run
+          .withSuccessHandler(function(result) {
+            sendResponse(request.requestId, true, result);
+          })
+          .withFailureHandler(function(error) {
+            sendResponse(request.requestId, false, error);
+          });
+        runner[request.method].apply(runner, request.args);
+      });
+
+      window.parent.postMessage({
+        channel: 'ansa-finance-bridge',
+        type: 'ready'
+      }, TRUSTED_PARENT_ORIGIN);
+    })();
+  </script>
+</body>
+</html>

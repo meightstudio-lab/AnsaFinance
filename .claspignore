@@ -1,3 +1,8 @@
 **/*.md
+**/*.png
+public/**
+.github/**
+scripts/**
+.gitignore
 .git/**
 node_modules/**
